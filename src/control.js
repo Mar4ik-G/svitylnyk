@@ -3034,6 +3034,7 @@ function normalizeData(d) {
     p.notes = p.notes && typeof p.notes === 'object' && !Array.isArray(p.notes) ? Object.fromEntries(Object.entries(p.notes).filter(([k, v]) => typeof v === 'string' && v.trim()).map(([k, v]) => [k, v.slice(0, 4000)])) : {};
     PresOrder.ensure(p);   // 2.4: порядок слайдів (старі дані — як було: сторінки по черзі, вставки за after)
   }
+  normalizeInvites(d);
   d.history = Array.isArray(d.history) ? d.history.filter(h => h && h.item && h.title) : [];
   d.trash = Array.isArray(d.trash) ? d.trash : [];
   d.texts = Array.isArray(d.texts) ? d.texts.filter(x => x && typeof x.text === 'string') : [];
@@ -3218,6 +3219,7 @@ async function init() {
   bindMusic();
   bindStats();
   bindBiblePick();
+  bindInvites();
   renderSongList();
   renderPlans();
   setTab(['songs', 'bible', 'text', 'media', 'music', 'pres', 'plan'].includes(data.settings.tab) ? data.settings.tab : 'songs');

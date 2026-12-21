@@ -516,6 +516,15 @@ ipcMain.handle('data:restoreBackup', safe((_e, name) => {
 }));
 ipcMain.handle('data:openFolder', () => shell.openPath(dataDir()));
 ipcMain.handle('clipboard:read', () => clipboard.readText());
+ipcMain.handle('clipboard:write', (_e, t) => { clipboard.writeText(String(t).slice(0, 4000)); return true; });
+// ---------- Підготовка презентацій за посиланням ----------
+const cloud = require('./cloud').createCloud((u, o) => require('electron').net.fetch(u, o));
+ipcMain.handle('cloud:call', async (_e, op, cfg, ...args) => {
+  try {
+    if (!['ping', 'create', 'status', 'remove', 'pdf'].includes(op)) throw new Error('bad op');
+    return { ok: true, value: await cloud[op](cfg || {}, ...args) };
+  } catch (e) { return { ok: false, error: e.message }; }
+});
 ipcMain.on('log', (_e, msg) => log('[пульт]', msg));
 ipcMain.on('session:set', (_e, s) => { session = s; });
 ipcMain.handle('session:get', () => session);

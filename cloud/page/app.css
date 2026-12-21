@@ -1,0 +1,42 @@
+:root { color-scheme: light dark; --bg:#f6f4ef; --card:#fff; --text:#1d2330; --muted:#626b7c; --line:#d9d6cd; --accent:#a86a00; --on:#fff; --sel:#fbecc9; --bad:#b3261e; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0e1117; --card:#171c26; --text:#eef1f6; --muted:#a0aabb; --line:#2d3544; --accent:#e8b54a; --on:#1a1405; --sel:#3a3018; --bad:#ff8a80; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 0 16px; }
+.hidden { display: none !important; }
+header { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top); }
+header .wrap { display: flex; align-items: center; gap: 12px; min-height: 60px; }
+.who { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.who b, .who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who span { color: var(--muted); font-size: 13px; }
+main { padding-bottom: 80px !important; }
+h1 { font-size: 26px; line-height: 1.2; margin: 20px 0 8px; } h2 { font-size: 19px; margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { min-height: 40px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+button.primary { background: var(--accent); color: var(--on); border-color: transparent; font-weight: 600; }
+button.link { border: 0; background: none; color: var(--accent); padding: 0; min-height: 32px; text-decoration: underline; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+input:not([type=checkbox]):not([type=file]), select, textarea { width: 100%; padding: 9px 11px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); }
+textarea { resize: vertical; min-height: 76px; display: block; }
+.status { margin: 14px 0; color: var(--muted); } .status.err { color: var(--bad); font-weight: 600; } .status:empty { display: none; }
+.hint { color: var(--muted); font-size: 14px; }
+.fld { display: block; font-size: 14px; color: var(--muted); margin: 14px 0; } .fld input, .fld select { color: var(--text); font-size: 16px; }
+.drop { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 40px 16px; border: 2px dashed var(--line); border-radius: 14px; background: var(--card); cursor: pointer; text-align: center; }
+.drop.over, .drop:focus-within { border-color: var(--accent); } .drop b { color: var(--accent); font-size: 19px; } .drop span { color: var(--muted); font-size: 14px; }
+.drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+#list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+#list li { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; grid-template-columns: 240px 1fr; gap: 12px; align-items: start; }
+.th { aspect-ratio: 16/9; background: #000; border-radius: 7px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.th img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.vs { background: var(--sel); border-radius: 7px; padding: 10px 12px; font-size: 14px; max-height: 190px; overflow: auto; } .vs b { display: block; }
+.cap { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .acts button { min-height: 36px; font-size: 14px; padding: 0 11px; }
+dialog { width: min(640px, 100vw); max-height: 92dvh; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--text); padding: 16px; }
+dialog[open] { display: flex; flex-direction: column; } dialog::backdrop { background: rgba(0,0,0,.55); }
+.ph, .pf { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .ph { margin-bottom: 10px; } .pf { padding-top: 12px; flex-wrap: wrap; }
+.fld.row { display: flex; align-items: center; gap: 10px; white-space: nowrap; margin: 10px 0 0; } dialog .hint { margin: 8px 0; }
+#verses { overflow: auto; flex: 1; min-height: 160px; }
+#verses button { display: block; width: 100%; margin: 4px 0; text-align: left; height: auto; padding: 8px 10px; } #verses button.on { background: var(--sel); border-color: var(--accent); }
+mark { background: var(--sel); color: inherit; }
+@media (max-width: 620px) { #list li { grid-template-columns: 1fr; } }

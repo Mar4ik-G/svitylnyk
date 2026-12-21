@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('api', {
   restoreBackup: name => ipcRenderer.invoke('data:restoreBackup', name),
   openDataFolder: () => ipcRenderer.invoke('data:openFolder'),
   readClipboard: () => ipcRenderer.invoke('clipboard:read'),
+  writeClipboard: t => ipcRenderer.invoke('clipboard:write', t),
+  cloud: (op, cfg, ...args) => ipcRenderer.invoke('cloud:call', op, cfg, ...args),
   log: msg => ipcRenderer.send('log', String(msg).slice(0, 4000)),
   setSession: s => ipcRenderer.send('session:set', s),
   getSession: () => ipcRenderer.invoke('session:get'),

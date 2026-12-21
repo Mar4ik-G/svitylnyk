@@ -163,6 +163,10 @@
       <div class="row">
         <button id="btnAddPres" class="primary grow" title="PDF або PowerPoint (.pptx). Можна й просто перетягнути файл у вікно"><i data-i="plus"></i>Додати презентацію</button>
       </div>
+      <div class="row">
+        <button id="btnInvite" class="grow" title="Проповідник сам додасть слайди, нотатки й місця з Біблії за посиланням"><i data-i="plus"></i>Запросити проповідника</button>
+      </div>
+      <div id="inviteBox" class="invites"></div>
       <ul class="list pres" id="presList"></ul>
       <div class="box">
         <div class="box-head"><i data-i="clicker"></i>Клікер</div>
@@ -354,6 +358,11 @@
     <div class="ui-themes" id="uiThemes"></div>
     <div class="sect">Керування з телефону</div>
     <div class="remote-box" id="remoteBox"></div>
+    <div class="sect">Презентації за посиланням</div>
+    <label for="cloudUrl">Адреса сайту</label><input id="cloudUrl" type="text" placeholder="https://svitylnyk.….workers.dev" spellcheck="false">
+    <label for="cloudKey">Ключ</label><input id="cloudKey" type="password" autocomplete="off">
+    <button id="cloudSave">Перевірити й зберегти</button>
+    <div class="muted small" id="cloudState" style="grid-column:1/-1" role="status"></div>
 
     <div class="sect">Дизайн пульта <span class="muted small">— пробні варіанти, оберіть зручніший</span></div>
     <div class="ui-themes skins" id="uiSkins"></div>
@@ -511,6 +520,19 @@
   </div>
 </div>
 
+<!-- Запросити проповідника -->
+<div class="modal hidden" id="inviteModal">
+  <div class="dialog small">
+    <div class="dlg-head"><h2>Запросити проповідника</h2><button class="icon-btn" id="invClose" title="Закрити"><i data-i="x"></i></button></div>
+    <div class="muted small">Створимо посилання. За ним проповідник додасть PDF, нотатки й місця з Біблії, а ви приймете готову презентацію тут.</div>
+    <label class="cap" for="invSpeaker">Ім’я проповідника</label><input id="invSpeaker" type="text" maxlength="80">
+    <label class="cap" for="invTitle">Служіння або тема (необов’язково)</label><input id="invTitle" type="text" maxlength="120" placeholder="Неділя, 10:00">
+    <div class="row"><span class="cap grow">Посилання діє</span><select id="invDays"><option value="7">7 днів</option><option value="14">14 днів</option><option value="30" selected>30 днів</option><option value="90">90 днів</option></select></div>
+    <div class="inv-err" id="invErr" role="alert"></div>
+    <div class="row end"><span class="spacer"></span><button id="invCancel">Скасувати</button><button id="invCreate" class="primary">Створити й скопіювати</button></div>
+  </div>
+</div>
+
 <!-- Універсальне вікно питання -->
 <div class="modal hidden" id="askModal">
   <div class="dialog small">
@@ -542,6 +564,7 @@
 <script src="bibleref.js"></script>
 <script src="biblesearch.js"></script>
 <script src="presorder.js"></script>
+<script src="invites.js"></script>
 <script src="control.js"></script>
 </body>
 </html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Підготовка презентації · Світильник</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="who"><b id="hTitle">Світильник</b><span id="hSub"></span></div>
+    <button id="btnSend" class="primary hidden">Надіслати</button>
+  </div>
+</header>
+<main class="wrap">
+  <p id="status" class="status" role="status">Відкриваю…</p>
+
+  <section id="start" class="hidden">
+    <h1>Додайте слайди</h1>
+    <p>Оберіть PDF. Далі зможете дописати до слайдів нотатки й вставити місця з Біблії.</p>
+    <label class="drop" id="drop"><input type="file" id="file" accept="application/pdf,.pdf"><b>Обрати PDF</b><span>або перетягніть файл сюди, до 80 МБ</span></label>
+    <p class="hint"><b>Як зберегти PDF.</b> PowerPoint: Файл → Експорт → PDF. Keynote: Файл → Експортувати → PDF. Google Презентації: Файл → Завантажити → PDF.</p>
+  </section>
+
+  <section id="editor" class="hidden">
+    <label class="fld">Назва<input id="name" maxlength="120"></label>
+    <p class="hint">Нотатки бачите лише ви на планшеті чи телефоні, на екран вони не йдуть. <button id="btnReplace" class="link">Замінити PDF</button></p>
+    <ol id="list"></ol>
+  </section>
+</main>
+
+<dialog id="pick">
+  <form method="dialog" class="ph"><h2 id="pTitle">Місце з Біблії</h2><button class="link">Закрити</button></form>
+  <input id="q" type="search" placeholder="Рим 8:28-30, Пс 23 або слова з вірша" autocomplete="off" aria-label="Пошук у Біблії">
+  <label class="fld row">Переклад на екрані<select id="bible"></select></label>
+  <p class="hint" id="pHint"></p>
+  <div id="verses"></div>
+  <div class="pf"><label><input type="checkbox" id="joined"> Усе на одному слайді</label><button id="pOk" class="primary" disabled>Вставити</button></div>
+</dialog>
+<script src="bibleref.js"></script>
+<script src="biblesearch.js"></script>
+<script src="presorder.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
