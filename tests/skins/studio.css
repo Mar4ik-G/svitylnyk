@@ -1,0 +1,35 @@
+/* Варіант «Студія»: графіт, як у пультах трансляцій. Великі монітори, щільні слайди, синє виділення */
+body {
+  --bg: #0a0b0d; --panel: #111215; --panel2: #17191d; --panel3: #1f2227; --line: #1f2227; --line2: #2b2f36;
+  --text: #eceef2; --muted: #8a8f99; --faint: #565b64;
+  --accent: #3d8bfd; --accent-hover: #5c9dff; --on-accent: #fff;
+  --live: #ef4444; --live-hover: #f05a5a; --prev: #3d8bfd;
+  --hdr: #0a0b0d; --center: #0d0e11; --sel-bg: rgba(61,139,253,.10); --live-bg: rgba(239,68,68,.08);
+  --active-bg: rgba(61,139,253,.12); --active-line: rgba(61,139,253,.5);
+}
+header.top { height: 46px; }
+.logo { background: #1f2227 !important; color: #ef4444; border-radius: 6px; }
+.tabs { background: none; border: none; padding: 0; gap: 0; align-self: stretch; }
+.tabs button { height: 46px; border-radius: 0; padding: 0 14px; border-bottom: 2px solid transparent !important; }
+.tabs button.active { background: none; box-shadow: none; border-bottom-color: var(--accent) !important; }
+.tabs button.active .ico { color: var(--accent); }
+.slides { gap: 2px; padding: 10px 14px; }
+.slide { border-radius: 4px; border-color: transparent; border-left: 3px solid var(--line2); padding: 8px 100px 9px 10px; background: var(--panel); }
+.slide .sn { border-radius: 4px; width: 22px; height: 22px; }
+.slide .lbl { color: var(--muted); }
+.slide.sec-chorus { border-left-color: #22c55e; } .slide.sec-bridge { border-left-color: #a78bfa; } .slide.sec-pre { border-left-color: #38bdf8; }
+.slide.sec-chorus .lbl { color: #22c55e; }
+.slide.target, .slide.live { border-radius: 4px; }
+.slide.live::after { border-radius: 2px; }
+.mon { border-radius: 3px; }
+.mon.live { border-width: 3px; }
+.panel.right { padding: 12px 14px; gap: 8px; }
+.badge { font-size: 11.5px; }
+.golive { border-radius: 4px; height: 46px; font-size: 15px; letter-spacing: .02em; text-transform: uppercase; }
+.ctl-grid button { border-radius: 4px; height: 40px; }
+.card { border-radius: 4px; background: var(--panel); }
+button { border-radius: 4px !important; }
+.list li { border-radius: 4px !important; }
+.list li.active { box-shadow: inset 3px 0 0 var(--accent); }
+input[type="text"], input[type="search"], input:not([type]), select { border-radius: 4px !important; }
+footer, .statusbar { background: #0a0b0d; }

@@ -1,0 +1,72 @@
+const fs = require('fs'), http = require('http');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+module.exports = async ({ control, output, quitSafely }) => {
+  const wc = control().webContents;
+  const js = c => wc.executeJavaScript(`(async () => { ${c} })()`);
+  const oj = c => output().webContents.executeJavaScript(`(() => { ${c} })()`);
+  const res = []; const check = (n, ok, i = '') => { res.push(!!ok); console.log(`${ok ? '✅' : '❌'} ${n}${i !== '' ? ' — ' + i : ''}`); };
+  const ask = async (q, enter = true) => { await js(`$('bibleRef').value = ${JSON.stringify(q)}; await smartBible(${JSON.stringify(q)}, ${enter});`); await sleep(400); return js(`return { title: currentTitle, sel, selEnd, ch: current && current.ch, book: current && current.book, hint: $('bibleHint').textContent, first: ($('bibleResults').querySelector('li:not(.day) b') || {}).textContent || '', n: $('bibleResults').querySelectorAll('li:not(.day)').length }`); };
+  await js(`closeHelp(); $('helpModal').classList.add('hidden'); setTab('bible');`);
+  const t0 = Date.now(); await js(`await warmBibleSearch()`); console.log('   підготовка пошуку:', Date.now() - t0, 'мс');
+  let r = await ask('так Бог полюбив світ');
+  check('«так Бог полюбив світ» → Ів 3:16 у перегляді', r.book === 42 && r.ch === 3 && r.sel === 15, `${r.first} · ${r.title}`);
+  r = await ask('Ибо так возлюбил Бог мир');
+  check('Російською → Ів 3:16', r.book === 42 && r.sel === 15, r.first);
+  r = await ask('Я можу все в тому хто мене зміцнює');
+  check('Своїми словами (інший переклад) → Флп 4:13', r.book === 49 && r.ch === 4 && r.sel === 12, r.first);
+  r = await ask('блажені лагидні');
+  check('З помилками «блажені лагидні» → Мт 5:5', r.book === 39 && r.ch === 5 && r.sel === 4, r.first);
+  r = await ask('Мт 5 сіль');
+  check('«Мт 5 сіль» — лише в 5-му розділі → Мт 5:13', r.book === 39 && r.ch === 5 && r.sel === 12 && r.hint.includes('лише в'), `${r.first} · ${r.hint}`);
+  r = await ask('nfr ,ju gjk.,bd cdsn');
+  check('Неправильна розкладка → Ів 3:16', r.book === 42 && r.sel === 15, r.hint);
+  r = await ask('любов довготерпить', false);
+  check('Під час набору результати з’являються самі', r.n > 0 && r.first.includes('13:4'), r.first);
+  const shot = await js(`return $('bibleResults').innerHTML.includes('<mark>')`);
+  check('Знайдені слова підсвічено', shot);
+  await sleep(300);
+  fs.writeFileSync('/tmp/bf-1-results.png', (await control().capturePage()).toPNG());
+  // розділ без вірша + пошук у розділі
+  r = await ask('Пс 23');
+  check('«Пс 23» відкриває розділ', r.book === 18 && r.ch === 23);
+  check('З’явилось поле «Знайти вірш у розділі»', await js(`return !$('chapFindBox').classList.contains('hidden')`));
+  await js(`$('chapFind').value = 'долиною темряви'; await chapFind('долиною темряви', false);`); await sleep(500);
+  check('Пошук у розділі: «долиною темряви» → вірш 4 у перегляді', await js(`return sel === 3 && $('slides').children[3].classList.contains('match')`));
+  fs.writeFileSync('/tmp/bf-2-chapter.png', (await control().capturePage()).toPNG());
+  await js(`await chapFind('долиною темряви', true)`); await sleep(700);
+  check('Enter — вірш на екрані', (await oj(`return document.querySelector('#out').innerText`)).includes('долиною'));
+  await js(`$('chapFind').value = 'абракадабра'; await chapFind('абракадабра', false);`);
+  check('Нічого не знайдено — поле червоніє', await js(`return $('chapFind').classList.contains('nores')`));
+  // Синодальний як переклад для показу — номери псалмів інші
+  await js(`data.settings.bibleId = bibleList.find(b => b.id.includes('synodal')).id; $('bibleSel').value = data.settings.bibleId;`);
+  r = await ask('Господь мій пастир');
+  check('Синодальний для показу: «Господь мій пастир» → Пс 22:1 (у Синодальному)', r.book === 18 && r.ch === 22 && r.sel === 0, r.first);
+  await js(`data.settings.bibleId = bibleList.find(b => b.id.includes('ohienko')).id;`);
+  // раніше показані вірші — вище
+  const before = await js(`const r = await runBibleSearch('не бійся бо Я з тобою', null); return r.results.slice(0, 2).map(x => x.ref)`);
+  await js(`await loadItem({ type: 'bible', bibleId: data.settings.bibleId, book: 22, ch: 41 }, { sel: 9 }); goLive(9, 9);`);
+  const after = await js(`const r = await runBibleSearch('не бійся бо Я з тобою', null); return r.results.slice(0, 2).map(x => x.ref)`);
+  check('Вірш, який уже показували, піднімається вгору', after[0].includes('41:10'), `${before[0]} → ${after[0]}`);
+  // телефон
+  await js(`data.settings.remoteEnabled = true; await applyRemote();`);
+  const port = await js(`return remoteInfoCache.port`), pin = await js(`return data.settings.remotePin`);
+  const req = (path, body, ck) => new Promise(res2 => { const rq = http.request({ host: '127.0.0.1', port, path, method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', ...(ck ? { Cookie: ck } : {}) } }, rs => { let d = ''; rs.on('data', c => d += c); rs.on('end', () => res2({ code: rs.statusCode, h: rs.headers, b: d })); }); if (body) rq.write(JSON.stringify(body)); rq.end(); });
+  const ck = (await req('/?k=' + pin)).h['set-cookie'][0].split(';')[0];
+  const pr = JSON.parse((await req('/api', { cmd: 'bible', ref: 'прийдіть до мене всі втомлені' }, ck)).b);
+  check('Телефон: пошук за словами → Мт 11:28', pr.search && pr.results[0].ref.includes('11:28') && pr.results[0].h.includes('<mark>'), pr.results && pr.results[0].ref);
+  const po = JSON.parse((await req('/api', { cmd: 'open', item: { type: 'bible', book: pr.results[0].b, ch: pr.results[0].ch }, sel: [pr.results[0].v, pr.results[0].v] }, ck)).b);
+  check('Телефон: відкрити знайдене — вірш підсвічено', po.sel && po.sel[0] === 27);
+  const { BrowserWindow } = require('electron');
+  const phone = new BrowserWindow({ width: 390, height: 844, show: true, webPreferences: { partition: 'phone-bf' } });
+  await phone.loadURL(`http://127.0.0.1:${port}/?k=${pin}`); await sleep(1400);
+  await phone.webContents.executeJavaScript(`(() => { const b = document.querySelector('[data-mode="full"]'); if (b) b.click(); })()`); await sleep(300);   // 2.4: перший запуск — вибір режиму
+  const pj = c => phone.webContents.executeJavaScript(`(async () => { ${c} })()`);
+  await pj(`document.querySelector('[data-tab="bible"]').click()`); await sleep(400);
+  await pj(`document.querySelector('#refQ').value = 'віра впевненість в очікуваному'; document.querySelector('#refGo').click();`); await sleep(1200);
+  check('Телефон: список знайдених віршів', await pj(`return document.querySelectorAll('.row.res').length > 0 && document.querySelector('.row.res b').textContent.includes('11:1')`));
+  fs.writeFileSync('/tmp/bf-3-phone.png', (await phone.capturePage()).toPNG());
+  phone.destroy();
+  check('Помилок немає', (await js('return window.__errCount || 0')) === 0);
+  console.log(res.every(Boolean) ? 'BIBLEFIND PASS' : 'BIBLEFIND FAIL');
+  await quitSafely();
+};

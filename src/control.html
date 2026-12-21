@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob: svmedia:; media-src svmedia:; style-src 'self' 'unsafe-inline'; font-src 'self' data: svmedia:">
+<title>Світильник</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="screenfonts.css">
+<link rel="stylesheet" href="render.css">
+<link rel="stylesheet" href="control.css">
+<link rel="stylesheet" href="skins.css">
+</head>
+<body data-ui="dark">
+<header class="top">
+  <div class="brand">
+    <span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c1.9 2.6 3.2 4.4 3.2 6.6a3.2 3.2 0 0 1-6.4 0c0-2.2 1.3-4 3.2-6.6z" fill="currentColor"/><path d="M4.5 14.5h15a7.5 7.5 0 0 1-15 0z" fill="currentColor" opacity=".55"/></svg></span>
+    <span class="brand-name">Світильник</span>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="songs" class="active"><i data-i="music"></i>Пісні</button>
+    <button data-tab="bible"><i data-i="book"></i>Біблія</button>
+    <button data-tab="text"><i data-i="text"></i>Текст</button>
+    <button data-tab="media"><i data-i="media"></i>Медіа</button>
+    <button data-tab="music"><i data-i="headphones"></i>Музика</button>
+    <button data-tab="pres"><i data-i="presentation"></i>Презентації</button>
+    <button data-tab="plan"><i data-i="plan"></i>План служіння</button>
+  </nav>
+  <div class="spacer"></div>
+  <div id="musicMini" class="mmini hidden">
+    <button id="mmPlay" class="icon-btn" title="Пуск / пауза музики"><i data-i="play"></i></button>
+    <button id="mmName" class="mm-name" title="Відкрити вкладку «Музика»"><span class="eq"><i></i><i></i><i></i></span><span class="nm"></span><span class="tm"></span></button>
+    <button id="mmFade" class="icon-btn" title="Плавно зупинити музику"><i data-i="fade"></i></button>
+  </div>
+  <button id="remoteBadge" class="rbadge hidden" title="Підключені телефони"><i data-i="phone"></i><span>0</span></button>
+  <button id="tvStatus" class="tv off" title="Стан телевізора / проектора"><span class="dot"></span><span class="lbl">Перевіряю екран…</span><i data-i="chev-down" class="chev"></i></button>
+  <button id="btnStats" class="icon-btn" title="Статистика: що співали й читали"><i data-i="chart"></i></button>
+  <button id="btnHelp" class="icon-btn" title="Як користуватись"><i data-i="help"></i></button>
+  <button id="btnMenu" class="icon-btn" title="Налаштування, кошик, резервні копії"><i data-i="settings"></i></button>
+</header>
+
+<main class="grid">
+  <!-- ЛІВА ПАНЕЛЬ -->
+  <section class="panel left">
+    <div class="gutter" data-side="left" title="Перетягніть, щоб змінити ширину. Подвійний клік — стандартна ширина"></div>
+
+    <div class="tabpane active" id="pane-songs">
+      <div class="row">
+        <label class="search"><i data-i="search"></i><input id="songSearch" type="search" placeholder="Назва, слова або №"></label>
+        <button id="btnNewSong" class="primary" title="Додати нову пісню"><i data-i="plus"></i>Додати</button>
+        <button id="btnImportBook" class="icon-btn bordered" title="Імпортувати збірник пісень VisioBible (.vbm)"><i data-i="upload"></i></button>
+      </div>
+      <select id="bookSel" class="hidden" title="Збірник пісень"></select>
+      <ul class="list" id="songList"></ul>
+      <div class="foot muted" id="songCount"></div>
+      <div class="pinned" id="pinBox"></div>
+      <div class="recent" data-kind="song"></div>
+    </div>
+
+    <div class="tabpane" id="pane-bible">
+      <div class="field">
+        <label class="cap">Переклад</label>
+        <div class="row"><select id="bibleSel"></select><button id="btnBibleImport" class="icon-btn bordered" title="Додати свій переклад: JSON, XML Zefania, USFX, OSIS або текст VPL"><i data-i="plus"></i></button></div>
+        <div class="note hidden" id="bibleNote"></div>
+      </div>
+      <div class="field">
+        <label class="cap">Місце або слова з цитати</label>
+        <div class="row">
+          <input id="bibleRef" type="search" placeholder="Ів 3:16 · Мт 5 лагідні · так Бог полюбив світ" autocomplete="off">
+          <button id="btnBibleGo" class="primary">Знайти</button>
+        </div>
+        <div class="muted small" id="bibleHint">Можна писати своїми словами, з помилками, російською — шукаю в усіх перекладах. «Мт 5 лагідні» — шукає лише в 5-му розділі.</div>
+      </div>
+      <div class="bible-nav" id="bibleNav">
+        <div class="subhead">Старий Заповіт</div>
+        <div class="books" id="booksOT"></div>
+        <div class="subhead">Новий Заповіт</div>
+        <div class="books" id="booksNT"></div>
+      </div>
+      <div class="chapters hidden" id="chapterBox">
+        <button class="back" id="btnBackBooks"><i data-i="chev-left"></i>Усі книги</button>
+        <div class="subhead" id="chapBook"></div>
+        <div class="chapgrid" id="chapGrid"></div>
+      </div>
+      <div class="hidden" id="bibleResultsBox">
+        <button class="back" id="btnBackFromSearch"><i data-i="chev-left"></i>Усі книги</button>
+        <ul class="list" id="bibleResults"></ul>
+      </div>
+      <div class="recent" data-kind="bible"></div>
+    </div>
+
+    <div class="tabpane" id="pane-text">
+      <label class="cap" for="freeText">Свій текст на екран</label>
+      <textarea id="freeText" spellcheck="true" placeholder="Оголошення, молитва, тема проповіді — будь-який текст.&#10;&#10;Порожній рядок ділить текст на кілька слайдів."></textarea>
+      <button id="btnTextShow" class="primary big"><i data-i="play"></i>Показати на екрані</button>
+      <div class="row">
+        <button id="btnTextSave" class="grow"><i data-i="bookmark"></i>Зберегти як шаблон</button>
+        <button id="btnTextClear" class="icon-btn bordered" title="Очистити поле"><i data-i="eraser"></i></button>
+      </div>
+      <div class="muted small"><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> — показати прямо з поля</div>
+      <div class="subhead">Шаблони</div>
+      <ul class="list short" id="textTemplates"></ul>
+      <div class="recent" data-kind="text"></div>
+    </div>
+
+    <div class="tabpane" id="pane-media">
+      <div class="row">
+        <button id="btnAddMedia" class="primary grow" title="Додати фото або відео (або перетягніть файли у вікно)"><i data-i="plus"></i>Фото або відео</button>
+        <button id="btnAddCard" class="grow" title="Текстове оголошення для показу й слайд-шоу"><i data-i="text"></i>Оголошення</button>
+      </div>
+      <ul class="list media" id="mediaList"></ul>
+      <div class="row media-opts">
+        <select id="mediaFit" title="Як показувати фото й відео"><option value="contain">Вмістити повністю</option><option value="cover">Заповнити екран</option></select>
+        <label class="chk" title="Відео починає грати одразу, щойно з’являється на екрані"><input type="checkbox" id="videoAuto"> Грати відразу</label>
+      </div>
+      <div class="box">
+        <div class="box-head"><i data-i="images"></i>Слайд-шоу по колу</div>
+        <div class="muted small" id="loopInfo"></div>
+        <div class="row">
+          <select id="loopInterval" title="Скільки секунд показувати кожен слайд"><option value="5">кожні 5 с</option><option value="8">кожні 8 с</option><option value="10">кожні 10 с</option><option value="15">кожні 15 с</option><option value="20">кожні 20 с</option><option value="30">кожні 30 с</option><option value="60">кожну хвилину</option></select>
+          <button id="btnLoop" class="primary grow"></button>
+        </div>
+      </div>
+      <div class="box">
+        <div class="box-head"><i data-i="timer"></i>Зворотний відлік<span class="spacer"></span><button id="btnCdSettings" class="link hlink" title="Текст над таймером, повідомлення, напис після нуля"><i data-i="settings"></i>Текст і повідомлення</button></div>
+        <div class="muted small" id="cdInfo"></div>
+        <div class="cd-quick"><span class="cap">Показати:</span><button data-min="1">1 хв</button><button data-min="3">3 хв</button><button data-min="5">5 хв</button><button data-min="10">10 хв</button><button data-min="15">15 хв</button></div>
+        <div class="row"><span class="cap nowrap">або до часу</span><input id="cdTime" type="text" inputmode="numeric" maxlength="5" placeholder="10:00"><button id="btnCdTime">Почати</button></div>
+      </div>
+    </div>
+
+    <div class="tabpane" id="pane-music">
+      <div class="row">
+        <button id="btnAddMusic" class="primary grow" title="MP3, M4A, WAV, OGG, FLAC. Можна й просто перетягнути файли у вікно"><i data-i="plus"></i>Додати музику</button>
+      </div>
+      <div class="box player" id="musicPlayer">
+        <div class="pl-now"><span class="eq"><i></i><i></i><i></i></span><div class="pl-title" id="plTitle">Нічого не грає</div></div>
+        <div class="pl-seek"><span id="plTime">0:00</span><input type="range" id="plSeek" min="0" max="1000" value="0"><span id="plDur">0:00</span></div>
+        <div class="pl-btns">
+          <button id="plPrev" class="icon-btn bordered" title="Попередня"><i data-i="skip-back"></i></button>
+          <button id="plPlay" class="primary pl-main" title="Пуск / пауза"><i data-i="play"></i></button>
+          <button id="plNext" class="icon-btn bordered" title="Наступна"><i data-i="skip-forward"></i></button>
+        </div>
+        <button id="plFade" class="pl-fade" title="Гучність плавно спадає до нуля, і музика зупиняється"><i data-i="fade"></i>Плавно зупинити</button>
+        <div class="pl-vol"><i data-i="volume"></i><input type="range" id="plVol" min="0" max="100" value="60"><span id="plVolN">60%</span></div>
+        <div class="pl-opts">
+          <button id="plRepeat" class="tog" title="Після останньої — знову з першої"><i data-i="repeat"></i>По колу</button>
+          <button id="plShuffle" class="tog" title="Грати у випадковому порядку"><i data-i="shuffle"></i>Перемішати</button>
+        </div>
+      </div>
+      <ul class="list music" id="musicList"></ul>
+      <div class="box">
+        <div class="box-head"><i data-i="settings"></i>Налаштування музики</div>
+        <div class="checks">
+          <label title="Щоб звук відео не змішувався з музикою"><input type="checkbox" id="musicDuck"> Ставити музику на паузу, коли на екрані вмикається відео зі звуком</label>
+        </div>
+        <div class="row"><span class="cap nowrap">Плавне згасання</span><select id="musicFadeSec"><option value="2">2 с</option><option value="4">4 с</option><option value="6">6 с</option><option value="10">10 с</option></select></div>
+        <div class="row"><span class="cap nowrap">Куди звук</span><select id="musicSink" class="grow" title="Наприклад, USB-вхід мікшера"></select></div>
+        <div class="muted small" id="musicSinkHint">Звук музики йде лише з цього комп’ютера (у колонки чи мікшер), на телевізор не потрапляє.</div>
+      </div>
+    </div>
+
+    <div class="tabpane" id="pane-pres">
+      <div class="row">
+        <button id="btnAddPres" class="primary grow" title="PDF або PowerPoint (.pptx). Можна й просто перетягнути файл у вікно"><i data-i="plus"></i>Додати презентацію</button>
+      </div>
+      <ul class="list pres" id="presList"></ul>
+      <div class="box">
+        <div class="box-head"><i data-i="clicker"></i>Клікер</div>
+        <div class="muted small">«Далі» й «Назад» на клікері гортають слайди, кнопка запуску показує слайд на екрані, а кнопка затемнення вимикає екран.</div>
+        <label class="chk" title="Поки презентація на екрані, клавіші PageUp/PageDown працюють, навіть якщо відкрите інше вікно"><input type="checkbox" id="clickerGlobal"> Працює, навіть коли вікно програми неактивне</label>
+      </div>
+    </div>
+
+    <div class="tabpane" id="pane-plan">
+      <div class="row">
+        <select id="planSel"></select>
+        <button id="btnNewPlan" class="primary" title="Створити новий план"><i data-i="plus"></i>Новий</button>
+      </div>
+      <div class="row small-actions">
+        <button id="btnRenamePlan"><i data-i="edit"></i>Перейменувати</button>
+        <button id="btnDelPlan" class="danger"><i data-i="trash"></i>Видалити</button>
+      </div>
+      <ol class="list plan" id="planList"></ol>
+      <div class="row">
+        <button id="btnPlanPrev" class="grow"><i data-i="prev-item"></i>Попередній</button>
+        <button id="btnPlanNext" class="grow primary">Наступний пункт<i data-i="next-item"></i></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЦЕНТР -->
+  <section class="panel center">
+    <div class="itembar">
+      <div class="itemtitle" id="itemTitle"></div>
+      <label class="chapfind hidden" id="chapFindBox" title="Проповідник назвав розділ, але не вірш? Напишіть кілька слів — знайду вірш у цьому розділі"><i data-i="search"></i><input id="chapFind" type="search" placeholder="Знайти вірш у розділі…" autocomplete="off"></label>
+      <div class="itemactions">
+        <button id="btnPresBible" class="ghost hidden" title="Вставити місце з Біблії після вибраного слайда. Можна й кнопкою на самому слайді"><i data-i="book"></i>Місце з Біблії</button>
+        <button id="btnPin" class="ghost hidden" title="Закріпити пісню зліва, щоб швидко відкрити під час служіння"><i data-i="pin"></i><span>Закріпити</span></button>
+        <button id="btnAddPlan" class="ghost" disabled title="Додати в план служіння"><i data-i="list-plus"></i>В план</button>
+        <button id="btnEdit" class="ghost" disabled title="Редагувати пісню"><i data-i="edit"></i>Редагувати</button>
+      </div>
+    </div>
+    <div class="slides" id="slides"></div>
+  </section>
+
+  <!-- ПРАВА ПАНЕЛЬ -->
+  <section class="panel right">
+    <div class="gutter" data-side="right" title="Перетягніть, щоб змінити ширину. Подвійний клік — стандартна ширина"></div>
+    <div class="monitor">
+      <div class="mon-head"><span class="badge prev"><span class="bdot"></span>Перегляд</span><span class="muted small" id="prevLabel"></span></div>
+      <div class="mon" id="monPrev" title=""><div class="mon-inner" id="monPrevInner"></div></div>
+    <div class="ptools hidden" id="ptPrev">
+      <button data-act="rotl" title="Повернути ліворуч"><i data-i="rot-l"></i></button>
+      <button data-act="rotr" title="Повернути праворуч"><i data-i="rot-r"></i></button>
+      <span class="sep"></span>
+      <button data-act="zout" title="Зменшити (або колесо миші над віконцем)"><i data-i="zoom-out"></i></button>
+      <span class="zv"></span>
+      <button data-act="zin" title="Збільшити (або колесо миші над віконцем)"><i data-i="zoom-in"></i></button>
+      <span class="sep"></span>
+      <button data-act="fit" title="Вмістити повністю"><i data-i="fit"></i></button>
+      <button data-act="fill" title="Заповнити весь екран"><i data-i="fill"></i></button>
+      <button data-act="reset" title="Скинути поворот, масштаб і зсув"><i data-i="undo"></i></button>
+    </div>
+    </div>
+    <button id="btnGoLive" class="golive"><i data-i="play"></i>Показати на екрані<kbd>Enter</kbd></button>
+    <div class="monitor">
+      <div class="mon-head"><span class="badge live" id="liveBadge"><span class="bdot"></span>На екрані</span><span class="muted small" id="liveLabel"></span></div>
+      <div class="mon live" id="monLive"><div class="mon-inner" id="monLiveInner"></div></div>
+    <div class="ptools hidden" id="ptLive">
+      <button data-act="rotl" title="Повернути ліворуч"><i data-i="rot-l"></i></button>
+      <button data-act="rotr" title="Повернути праворуч"><i data-i="rot-r"></i></button>
+      <span class="sep"></span>
+      <button data-act="zout" title="Зменшити (або колесо миші над віконцем)"><i data-i="zoom-out"></i></button>
+      <span class="zv"></span>
+      <button data-act="zin" title="Збільшити (або колесо миші над віконцем)"><i data-i="zoom-in"></i></button>
+      <span class="sep"></span>
+      <button data-act="fit" title="Вмістити повністю"><i data-i="fit"></i></button>
+      <button data-act="fill" title="Заповнити весь екран"><i data-i="fill"></i></button>
+      <button data-act="reset" title="Скинути поворот, масштаб і зсув"><i data-i="undo"></i></button>
+    </div>
+    </div>
+    <div class="vbar hidden" id="videoBar">
+      <div class="row">
+        <button id="vPlay" class="icon-btn bordered" title="Пуск / пауза (Пробіл)"><i data-i="play"></i></button>
+        <button id="vRestart" class="icon-btn bordered" title="З початку"><i data-i="reset"></i></button>
+        <span id="vTime" class="vtime">0:00 / 0:00</span>
+        <span class="spacer"></span>
+        <button id="vLoop" class="icon-btn bordered" title="Повторювати відео по колу"><i data-i="repeat"></i></button>
+        <button id="vMute" class="icon-btn bordered" title="Вимкнути / увімкнути звук"><i data-i="volume"></i></button>
+      </div>
+      <input type="range" id="vSeek" class="seek" min="0" max="1000" value="0" title="Перемотати">
+      <div class="row vol"><i data-i="volume"></i><input type="range" id="vVol" min="0" max="100" value="100" title="Гучність"></div>
+      <div class="verr hidden" id="vErr"></div>
+    </div>
+    <div class="ctl-grid">
+      <button id="btnPrev" title="Попередній слайд (←)"><i data-i="arrow-left"></i>Назад</button>
+      <button id="btnNext" class="primary" title="Наступний слайд (→ або Пробіл)">Далі<i data-i="arrow-right"></i></button>
+      <button id="btnClear" title="Прибрати з екрана слова чи фото — фон лишається (Esc)"></button>
+      <button id="btnBlack" title="Повністю чорний екран, навіть без фону (B)"></button>
+    </div>
+
+    <div class="card">
+      <div class="card-head">Вигляд на екрані</div>
+      <div class="presets" id="presets"></div>
+      <div class="size-row">
+        <span>Розмір тексту</span>
+        <button id="btnSizeDown" title="Менше">A−</button>
+        <span id="sizeVal" class="val"></span>
+        <button id="btnSizeUp" title="Більше">A+</button>
+      </div>
+      <div class="row">
+        <button id="btnBgImg" class="grow"><i data-i="image"></i>Фон</button>
+        <button id="btnStyleMore" class="grow"><i data-i="settings"></i>Налаштування</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="status">
+  <span><kbd><i data-i="arrow-right"></i></kbd> <kbd>Пробіл</kbd> далі</span>
+  <span><kbd><i data-i="arrow-left"></i></kbd> назад</span>
+  <span><kbd>Enter</kbd> показати</span>
+  <span><kbd>Esc</kbd> сховати</span>
+  <span><kbd>B</kbd> вимкнути екран</span>
+  <span><kbd>1</kbd>–<kbd>9</kbd> слайд пісні</span>
+  <span class="spacer"></span>
+  <span id="saveState" class="save ok">Усе збережено</span>
+</footer>
+
+<!-- Стан телевізора -->
+<div class="popover hidden" id="tvPop">
+  <div class="pop-title" id="tvPopTitle"></div>
+  <div class="muted small" id="tvPopText"></div>
+  <label class="cap">На який екран показувати</label>
+  <select id="displaySel"></select>
+  <div class="row">
+    <button id="btnFull" class="grow"><i data-i="maximize"></i>Весь екран / вікно</button>
+    <button id="btnOutput" class="grow"></button>
+  </div>
+  <details class="tvhelp">
+    <summary>Телевізор не показує?</summary>
+    <ol>
+      <li>Перевірте кабель HDMI і на пульті телевізора виберіть вхід <b>HDMI</b>.</li>
+      <li><b>Windows:</b> натисніть <kbd>Win</kbd> + <kbd>P</kbd> і оберіть «Розширити».</li>
+      <li><b>Mac:</b> Системні параметри → Монітори → вимкніть «Дзеркальне відображення».</li>
+      <li>Коли телевізор з’явиться, Світильник сам перенесе на нього екран.</li>
+    </ol>
+  </details>
+</div>
+
+<!-- Редактор пісні -->
+<div class="modal hidden" id="songModal">
+  <div class="dialog">
+    <div class="dlg-head"><h2 id="songModalTitle">Пісня</h2><button class="icon-btn" id="btnEdClose" title="Закрити (Esc)"><i data-i="x"></i></button></div>
+    <div class="source">
+      <span class="cap">Звідки взяти слова</span>
+      <button id="btnEdPaste"><i data-i="paste"></i>Вставити скопійоване</button>
+      <button id="btnEdFile"><i data-i="file"></i>З файлу .txt</button>
+      <input type="file" id="edFile" accept=".txt,text/plain" class="hidden">
+      <span class="sep"></span>
+      <input id="edUrl" type="text" placeholder="Посилання з сайту, напр. holychords.pro/79698">
+      <button id="btnEdImport"><i data-i="globe"></i>Завантажити</button>
+    </div>
+    <div class="row">
+      <input id="edTitle" type="text" placeholder="Назва пісні">
+      <input id="edAuthor" type="text" placeholder="Автор або гурт (необов’язково)">
+    </div>
+    <div class="edgrid">
+      <div class="edcol">
+        <div class="cap">Текст пісні</div>
+        <textarea id="edText" spellcheck="false" placeholder="Вставте або надрукуйте слова. Наприклад:&#10;&#10;Куплет 1:&#10;Вот моё сердце здесь,&#10;Иду к Тебе как есть.&#10;&#10;Припев:&#10;В Тебе я нуждаюсь, о Иисус!"></textarea>
+      </div>
+      <div class="edcol">
+        <div class="cap">Так буде на слайдах <span id="edCount" class="muted"></span></div>
+        <div class="edpreview" id="edPreview"></div>
+      </div>
+    </div>
+    <div class="hint"><i data-i="info"></i><div>Назви розділів пишіть окремим рядком: <b>Куплет 1:</b>, <b>Припев:</b>, <b>Бридж:</b> або <b>[Будь-яка назва]</b>. Порожній рядок починає новий слайд. Акорди й позначки на кшталт «x2» на екран не потрапляють. Зайвий блок (інтро, повтор) можна прибрати кнопкою з кошиком праворуч.</div></div>
+    <div class="row end">
+      <button id="btnEdStrip"><i data-i="scissors"></i>Прибрати акорди</button>
+      <button id="btnEdDelete" class="danger"><i data-i="trash"></i>Видалити пісню</button>
+      <span class="spacer"></span>
+      <button id="btnEdCancel">Скасувати</button>
+      <button id="btnEdSave" class="primary big"><i data-i="check"></i>Зберегти</button>
+    </div>
+  </div>
+</div>
+
+<!-- Налаштування -->
+<div class="drawer hidden" id="styleDrawer">
+  <div class="dlg-head"><h2>Налаштування</h2><button class="icon-btn" id="btnStyleClose" title="Закрити"><i data-i="x"></i></button></div>
+  <div class="form">
+    <div class="sect first">Тема пульта <span class="muted small">— лише для оператора, на телевізор не впливає</span></div>
+    <div class="ui-themes" id="uiThemes"></div>
+    <div class="sect">Керування з телефону</div>
+    <div class="remote-box" id="remoteBox"></div>
+
+    <div class="sect">Дизайн пульта <span class="muted small">— пробні варіанти, оберіть зручніший</span></div>
+    <div class="ui-themes skins" id="uiSkins"></div>
+
+    <div class="sect">Текст на екрані</div>
+    <button id="btnOpenStyleWin" class="primary" style="grid-column:1/-1"><i data-i="palette"></i>Вигляд тексту на екрані…</button>
+    <div class="muted small" style="grid-column:1/-1">Шрифт, розмір, інтервали, контур, тінь, фон — з великим живим переглядом.</div>
+    <label>Рядків на слайд</label>
+    <select id="set-maxLines"><option value="0">Як у тексті</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option></select>
+
+    <div class="sect">Додатково</div>
+    <div class="checks">
+      <label><input type="checkbox" id="set-instant"> Один клік — одразу на екран (без перегляду)</label>
+    </div>
+  </div>
+</div>
+
+<!-- Місце з Біблії в презентацію -->
+<div class="modal hidden" id="bpModal">
+  <div class="dialog bpick">
+    <div class="dlg-head"><h2 id="bpTitle">Місце з Біблії в презентацію</h2><span class="muted small" id="bpWhere"></span><span class="spacer"></span><select id="bpBible" title="Переклад"></select><button class="icon-btn" id="bpClose" title="Закрити (Esc)"><i data-i="x"></i></button></div>
+    <label class="bp-q"><i data-i="search"></i><input id="bpQuery" type="search" placeholder="Ів 3:16-18, Пс 23 або слова з цитати — і Enter" autocomplete="off"></label>
+    <div class="bp-body">
+      <div class="bp-left">
+        <div class="bp-lhead"><button id="bpPrev" class="icon-btn" title="Попередній розділ"><i data-i="chev-left"></i></button><b id="bpChap">—</b><button id="bpNext" class="icon-btn" title="Наступний розділ"><i data-i="chev-right"></i></button><span class="spacer"></span><span class="muted small" id="bpHint">Клік — вірш · Shift+клік — кілька підряд</span></div>
+        <div class="bp-list" id="bpList"></div>
+      </div>
+      <div class="bp-right">
+        <div class="bp-prev"><div class="bp-stage" id="bpPreview"></div></div>
+        <div class="bp-sel" id="bpSel"></div>
+        <div class="seg" id="bpMode"><button data-m="0" class="on">Кожен вірш — окремий слайд</button><button data-m="1">Усе на одному слайді</button></div>
+        <div class="muted small bp-warn" id="bpWarn"></div>
+        <div class="muted small">Вигляд — як у вкладці «Біблія» (налаштування «Вигляд на екрані»). Текст береться з програми, тож у презентації нічого перемальовувати не треба.</div>
+        <span class="spacer"></span>
+        <div class="row end"><button id="bpCancel">Скасувати</button><button id="bpOk" class="primary big"><i data-i="check"></i>Вставити</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Статистика -->
+<div class="modal hidden" id="statsModal">
+  <div class="dialog statswin">
+    <div class="dlg-head"><h2>Статистика</h2>
+      <div class="seg" id="statsPeriod"><button data-p="30">Місяць</button><button data-p="90" class="on">3 місяці</button><button data-p="365">Рік</button><button data-p="0">Весь час</button></div>
+      <span class="spacer"></span><button class="icon-btn" id="btnStatsClose" title="Закрити (Esc)"><i data-i="x"></i></button></div>
+    <div class="stats-body" id="statsBody"></div>
+  </div>
+</div>
+
+<!-- Вигляд на екрані -->
+<div class="modal hidden" id="styleModal">
+  <div class="dialog stylewin">
+    <div class="dlg-head"><h2>Вигляд на екрані</h2><span class="muted small">зміни одразу видно і тут, і на телевізорі</span><span class="spacer"></span><button class="icon-btn" id="btnStyleWinClose" title="Закрити (Esc)"><i data-i="x"></i></button></div>
+    <div class="sw-body">
+      <div class="sw-left">
+        <div class="sw-stage" id="swStage"></div>
+        <div class="seg" id="swSample">
+          <button data-v="song" class="on">Пісня</button><button data-v="bible">Біблія</button><button data-v="long">Довгий текст</button><button data-v="current">Слайд з перегляду</button>
+        </div>
+        <div class="cap">Готові кольори</div>
+        <div class="presets" id="swPresets"></div>
+        <div class="cap">Готові стилі шрифту</div>
+        <div class="presets" id="swFontPresets"></div>
+      </div>
+      <div class="sw-right">
+        <section>
+          <h3>Шрифт</h3>
+          <div class="fontpick" id="fontPick"></div>
+          <button id="btnAddFont"><i data-i="plus"></i>Додати свій шрифт (.ttf, .otf)</button>
+        </section>
+        <section>
+          <h3>Текст</h3>
+          <label>Товщина</label><div class="rng"><input type="range" id="st-fontWeight" min="100" max="900" step="100" data-fmt="weight"><span></span></div>
+          <div class="checks row2"><label><input type="checkbox" id="st-italic"> Курсив</label><label><input type="checkbox" id="st-uppercase"> Великі літери</label></div>
+          <label>Розмір (пісні, текст)</label><div class="rng"><input type="range" id="st-fontSize" min="30" max="200"><span></span></div>
+          <label>Розмір (Біблія)</label><div class="rng"><input type="range" id="st-bibleFontSize" min="30" max="200"><span></span></div>
+          <div class="checks"><label><input type="checkbox" id="st-autoFit"> Автоматично зменшувати довгий текст, щоб влазив</label></div>
+          <label>Колір тексту</label><input type="color" id="st-textColor">
+        </section>
+        <section>
+          <h3>Інтервали й розташування</h3>
+          <label>Між рядками</label><div class="rng"><input type="range" id="st-lineHeight" min="0.9" max="2" step="0.05" data-fmt="x"><span></span></div>
+          <label>Між літерами</label><div class="rng"><input type="range" id="st-letterSpacing" min="-5" max="30" step="1" data-fmt="ls"><span></span></div>
+          <label>Ширина тексту</label><div class="rng"><input type="range" id="st-textWidth" min="40" max="100" step="5" data-fmt="pct"><span></span></div>
+          <label>Відступи від краю</label><div class="rng"><input type="range" id="st-padding" min="0" max="20" data-fmt="pct"><span></span></div>
+          <label>Вирівнювання</label>
+          <div class="seg" data-st="align"><button data-v="left"><i data-i="align-left"></i>Ліворуч</button><button data-v="center"><i data-i="align-center"></i>По центру</button><button data-v="right"><i data-i="align-right"></i>Праворуч</button></div>
+          <label>Положення на екрані</label>
+          <div class="seg" data-st="valign"><button data-v="top">Вгорі</button><button data-v="middle">Посередині</button><button data-v="bottom">Внизу</button></div>
+        </section>
+        <section>
+          <h3>Контур і тінь</h3>
+          <label>Контур літер</label><div class="rng"><input type="range" id="st-outlineWidth" min="0" max="6" step="0.5" data-fmt="off"><span></span></div>
+          <label>Колір контуру</label><input type="color" id="st-outlineColor">
+          <label>Тінь під текстом</label><div class="rng"><input type="range" id="st-shadowStrength" min="0" max="100" step="5" data-fmt="offpct"><span></span></div>
+        </section>
+        <section>
+          <h3>Фон</h3>
+          <label>Колір фону</label><input type="color" id="st-bgColor">
+          <label>Фонове фото</label><div class="inline"><button id="btnBgImg2"><i data-i="image"></i>Обрати…</button><button id="btnBgClear">Прибрати</button></div>
+          <label>Затемнення фото</label><div class="rng"><input type="range" id="st-bgDim" min="0" max="0.9" step="0.05" data-fmt="dim"><span></span></div>
+        </section>
+        <section>
+          <h3>Посилання на вірш і назва пісні</h3>
+          <label>Розмір</label><div class="rng"><input type="range" id="st-refSize" min="16" max="100"><span></span></div>
+          <label>Колір</label><input type="color" id="st-refColor">
+          <label>Де показувати</label>
+          <div class="seg" data-st="refPosition"><button data-v="top">Над текстом</button><button data-v="bottom">Під текстом</button></div>
+          <div class="checks"><label><input type="checkbox" id="st-showTitle"> Назва пісні внизу екрана</label><label><input type="checkbox" id="st-transition"> Плавна зміна слайдів</label></div>
+        </section>
+        <button id="btnStyleReset" class="danger"><i data-i="reset"></i>Скинути все до стандартного</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Довідка / перший запуск -->
+<div class="modal hidden" id="helpModal">
+  <div class="dialog help">
+    <div class="dlg-head"><h2>Як користуватись Світильником</h2><button class="icon-btn" id="btnHelpClose" title="Закрити"><i data-i="x"></i></button></div>
+    <div class="steps">
+      <div class="step"><div class="num">1</div><div><b>Підключіть телевізор</b> кабелем HDMI. Світильник сам відкриє на ньому екран, а індикатор угорі праворуч стане <span class="pill green">зеленим</span>.</div></div>
+      <div class="step"><div class="num">2</div><div><b>Оберіть пісню</b> зліва або відкрийте вкладку <b>Біблія</b> й наберіть, наприклад, <i>Ів 3:16</i>.</div></div>
+      <div class="step"><div class="num">3</div><div><b>Клацніть слайд</b> — він з’явиться праворуч у «Перегляді». Натисніть червону кнопку <b>«Показати на екрані»</b>, <kbd>Enter</kbd> або двічі клацніть слайд.</div></div>
+      <div class="step"><div class="num">4</div><div>Далі натискайте <kbd><i data-i="arrow-right"></i></kbd> або <kbd>Пробіл</kbd>. <kbd>Esc</kbd> ховає слова (фон лишається), <kbd>B</kbd> вимикає екран повністю.</div></div>
+      <div class="step"><div class="num">5</div><div><b>Свій текст</b> — вкладка «Текст»: напишіть оголошення чи будь-які слова й натисніть «Показати».</div></div>
+      <div class="step"><div class="num">6</div><div><b>Медіа</b> — фото, відео й оголошення. Відео запускається й ставиться на паузу з пульта, на телевізорі не видно жодних кнопок. Там само — слайд-шоу по колу і зворотний відлік перед служінням.</div></div>
+      <div class="step"><div class="num">⇄</div><div><b>Порядок слайдів</b> у презентації й медіа: перетягніть слайд мишею або виберіть його й натисніть <kbd>Alt</kbd> + <kbd><i data-i="arrow-left"></i></kbd> / <kbd><i data-i="arrow-right"></i></kbd>. Кнопка з хмаринкою на слайді презентації — нотатка для проповідника: її видно лише на телефоні чи планшеті.</div></div>
+      <div class="step"><div class="num">♪</div><div><b>Музика</b> — фонові пісні перед служінням чи на перерві. Плавно вмикається й згасає, <kbd>M</kbd> — пауза. Керувати можна з будь-якої вкладки: міні-плеєр угорі. Статистика (що співали й читали) — кнопка <i data-i="chart"></i> поруч із довідкою.</div></div>
+      <div class="step"><div class="num">7</div><div><b>План служіння</b> — кнопка «В план» над слайдами. Під час служіння відкрийте вкладку «План» і йдіть по пунктах. Без плану — закріпіть пісні шпилькою: вони будуть унизу вкладки «Пісні».</div></div>
+    </div>
+    <div class="muted small">Усе зберігається автоматично, щодня робиться резервна копія. Якщо щось піде не так, вікна перезапускаються самі, а текст на телевізорі не зникає.</div>
+    <div class="row end">
+      <label class="chk"><input type="checkbox" id="helpOnStart"> Показувати при запуску</label>
+      <span class="spacer"></span>
+      <button id="btnHelpOk" class="primary big">Зрозуміло</button>
+    </div>
+  </div>
+</div>
+
+<!-- Налаштування відліку -->
+<div class="modal hidden" id="cdModal">
+  <div class="dialog small wide cdform">
+    <div class="dlg-head"><h2>Зворотний відлік</h2><button class="icon-btn" id="btnCdClose" title="Закрити"><i data-i="x"></i></button></div>
+    <label class="cap" for="cdTitle">Текст над таймером</label>
+    <input id="cdTitle" type="text" placeholder="Служіння почнеться через">
+    <label class="cap" for="cdMsgs">Повідомлення під таймером — кожне з нового рядка (необов’язково)</label>
+    <textarea id="cdMsgs" rows="4" placeholder="Будь ласка, вимкніть звук телефонів&#10;Ласкаво просимо додому!"></textarea>
+    <div class="row"><span class="cap grow">Змінювати повідомлення кожні</span><select id="cdEvery"><option value="5">5 секунд</option><option value="8">8 секунд</option><option value="12">12 секунд</option><option value="20">20 секунд</option></select></div>
+    <div class="row"><span class="cap grow">В останні секунди показувати лише таймер</span><select id="cdQuiet"><option value="0">Ні</option><option value="10">10 секунд</option><option value="30">30 секунд</option><option value="60">1 хвилина</option></select></div>
+    <label class="cap" for="cdEnd">Після нуля показати (необов’язково)</label>
+    <input id="cdEnd" type="text" placeholder="Ласкаво просимо!">
+    <div class="row end"><span class="spacer"></span><button id="btnCdCancel">Скасувати</button><button id="btnCdSave" class="primary">Зберегти</button></div>
+  </div>
+</div>
+
+<!-- Універсальне вікно питання -->
+<div class="modal hidden" id="askModal">
+  <div class="dialog small">
+    <h2 id="askTitle"></h2>
+    <div id="askText" class="muted"></div>
+    <input id="askInput" type="text" class="hidden">
+    <textarea id="askArea" class="hidden" rows="7"></textarea>
+    <div class="row end" id="askButtons"></div>
+  </div>
+</div>
+
+<!-- Список (кошик / резервні копії) -->
+<div class="modal hidden" id="listModal">
+  <div class="dialog medium">
+    <div class="dlg-head"><h2 id="listTitle"></h2><button class="icon-btn" id="btnListClose" title="Закрити"><i data-i="x"></i></button></div>
+    <div class="muted small" id="listText"></div>
+    <ul class="list" id="listBody"></ul>
+  </div>
+</div>
+
+<div class="dropzone hidden" id="dropzone"><div><i data-i="upload"></i>Відпустіть фото, відео, файли .txt або збірник .vbm</div></div>
+<div class="toast hidden" id="toast"><span id="toastText"></span><button id="toastAction" class="hidden"></button></div>
+
+<script src="icons.js"></script>
+<script src="screenfonts.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="render.js"></script>
+<script src="songparse.js"></script>
+<script src="bibleref.js"></script>
+<script src="biblesearch.js"></script>
+<script src="presorder.js"></script>
+<script src="control.js"></script>
+</body>
+</html>

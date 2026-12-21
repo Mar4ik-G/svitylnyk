@@ -1,0 +1,41 @@
+/* Варіант «Світлий»: спокійний, як папір. Великі відступи, м'які тіні, теплий акцент */
+body {
+  --bg: #f3f1ec; --panel: #ffffff; --panel2: #f7f6f2; --panel3: #efede7; --line: #e7e3da; --line2: #d9d4c8;
+  --text: #22201b; --muted: #6f6a60; --faint: #a7a196;
+  --accent: #c9822b; --accent-hover: #b87420; --on-accent: #fff;
+  --live: #d9433f; --live-hover: #c83632; --prev: #2f6fd8;
+  --hdr: #fbfaf7; --center: #f3f1ec; --sel-bg: #eef3fd; --live-bg: #fdf0ef;
+  --active-bg: #faf1e4; --active-line: #e2b77c;
+  --hint-bg: #eef3fd; --hint-line: #c9daf8; --hint-text: #24487f;
+  --toast-bg: #ffffff; --kbd-bg: #f1efe9; --kbd-line: #d9d4c8;
+  --shadow: 0 14px 40px rgba(60,45,20,.14);
+  font-size: 14px;
+}
+header.top { height: 58px; background: var(--hdr); border-bottom: 1px solid var(--line); box-shadow: 0 1px 0 rgba(0,0,0,.02); }
+.tabs { background: var(--panel3); border: none; border-radius: 999px; padding: 4px; margin: 0 auto 0 12px; }
+.tabs button { border-radius: 999px; height: 34px; padding: 0 16px; }
+.tabs button.active { background: #fff; box-shadow: 0 1px 3px rgba(60,45,20,.15); }
+.panel { background: transparent; }
+.panel.left, .panel.right { border: none; }
+.panel.left .tabpane { padding: 16px 10px 16px 16px; }
+.panel.right { padding: 16px 16px 16px 10px; gap: 12px; }
+.center { background: transparent; }
+.itembar { background: transparent; border-bottom: none; padding-top: 6px; }
+.itemtitle { font-size: 18px; font-weight: 700; }
+.slides { gap: 10px; padding: 6px 18px 30px; }
+.slide { border: none; border-radius: 14px; box-shadow: 0 1px 2px rgba(60,45,20,.08), 0 0 0 1px var(--line); padding: 14px 110px 15px 14px; }
+.slide .txt { font-size: 15.5px; }
+.slide.target { box-shadow: 0 0 0 2px var(--prev), 0 6px 18px rgba(47,111,216,.12); }
+.slide.live { box-shadow: 0 0 0 2px var(--live), 0 6px 18px rgba(217,67,63,.14); }
+.slide.live::after { border-radius: 999px; padding: 3px 10px; }
+.slide.sec-chorus .lbl { color: #1d8a55; } .slide.sec-bridge .lbl { color: #6d4fd6; } .slide.sec-pre .lbl { color: #2b72c9; }
+.list li { border-radius: 10px !important; }
+.mon { border-radius: 12px; border: none; box-shadow: 0 6px 20px rgba(60,45,20,.18); }
+.mon.live { box-shadow: 0 0 0 3px var(--live), 0 6px 20px rgba(217,67,63,.2); border: none; }
+.golive { border-radius: 12px; height: 48px; font-size: 15px; box-shadow: 0 6px 16px rgba(217,67,63,.28); }
+.ctl-grid button { border-radius: 12px; height: 42px; }
+.ctl-grid button:not(.primary):not(.on) { background: #fff; box-shadow: 0 0 0 1px var(--line); border: none; }
+.card { border: none; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+input[type="text"], input[type="search"], input:not([type]), select, textarea { border-radius: 10px !important; background: #fff !important; }
+button { border-radius: 10px; }
+.slide.target .sn { background: var(--prev); } 

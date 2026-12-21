@@ -1,0 +1,77 @@
+{
+  "name": "svitylnyk",
+  "version": "2.4.1",
+  "description": "Світильник — вивід пісень і Біблії на екран",
+  "main": "main.js",
+  "author": "Svitylnyk",
+  "license": "MIT",
+  "productName": "Svitylnyk",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win portable --x64",
+    "dist:mac": "electron-builder --mac zip --x64 --arm64",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^45.3.4",
+    "electron-builder": "^26.18.0",
+    "pdfjs-dist": "^4.10.38",
+    "qrcode-generator": "^2.0.4"
+  },
+  "build": {
+    "appId": "ua.svitylnyk.app",
+    "productName": "Svitylnyk",
+    "copyright": "Copyright © 2026 Svitylnyk",
+    "files": [
+      "main.js",
+      "vbm.js",
+      "remote.js",
+      "preload.js",
+      "src/**",
+      "bibles/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Світильник"
+    },
+    "portable": {
+      "artifactName": "Svitylnyk-portable-${version}.exe"
+    },
+    "mac": {
+      "icon": "build/icon.png",
+      "category": "public.app-category.productivity",
+      "minimumSystemVersion": "13.0",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["x64", "arm64"]
+        },
+        {
+          "target": "zip",
+          "arch": ["x64", "arm64"]
+        }
+      ]
+    }
+  }
+}

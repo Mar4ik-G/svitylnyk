@@ -1,0 +1,25 @@
+const fs = require('fs');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+module.exports = async ({ control, quitSafely }) => {
+  const js = c => control().webContents.executeJavaScript(`(async () => { ${c} })()`);
+  const shot = async n => { await sleep(1100); fs.writeFileSync(`/tmp/shot-${n}.png`, (await control().capturePage()).toPNG()); };
+  const D = '/home/claude/mediatest/';
+  await js(`closeHelp();
+    await addMediaResults(await api.addMediaPaths(['${D}Молодіжне.jpg', '${D}Табір.jpg', '${D}Свідчення.mp4']));
+    data.media.push({ id: 'c1', kind: 'text', name: 'Після служіння — спільний обід', text: 'Після служіння —\\nспільний обід у малому залі', loop: true, added: Date.now() });
+    data.media.push({ id: 'c2', kind: 'text', name: 'Ласкаво просимо!', text: 'Ласкаво просимо!', loop: true, added: Date.now() });
+    data.songs.push({ id: 'vb', title: 'Велика благодать', author: 'Джон Ньютон', text: 'Куплет 1:\\nВелика благодать Христа', created: 1 });
+    setTab('media'); renderMediaList(); await loadItem({ type: 'media' }, { sel: 2 }); goLive(2, 2); await loadItem({ type: 'media' }, { sel: 0 });`);
+  await sleep(3000);
+  await js(`$('toast').classList.add('hidden')`);
+  await shot('20-media-video');
+  await js(`data.settings.loopInterval = 8; startLoop(); $('toast').classList.add('hidden');`);
+  await shot('21-slideshow');
+  await js(`startCountdown(Date.now() + 4 * 60000 + 59000); $('toast').classList.add('hidden');`);
+  await shot('22-countdown');
+  await js(`setTab('songs'); $('songSearch').value = 'dtkbrf'; renderSongList(); await loadItem({ type: 'song', id: 'vb' }); $('toast').classList.add('hidden');`);
+  await shot('23-layout-search');
+  await js(`setTab('media'); const p = addCard(null); await new Promise(r => setTimeout(r, 300)); $('askArea').value = 'Молитовне служіння\\nщосереди о 19:00';`);
+  await shot('24-add-card');
+  await quitSafely();
+};

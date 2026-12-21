@@ -1,0 +1,17 @@
+.sv-stage { position: relative; overflow: hidden; background: #000; }
+.sv-bg, .sv-dim, .sv-black, .sv-layer { position: absolute; inset: 0; }
+.sv-bg { background-size: cover; background-position: center; }
+.sv-dim { background: #000; transition: opacity .3s; }
+.sv-black { background: #000; opacity: 0; transition: opacity .35s; pointer-events: none; }
+.sv-layer { display: flex; flex-direction: column; box-sizing: border-box; transition: opacity .35s ease; }
+.sv-text { white-space: pre-line; overflow-wrap: break-word; max-width: 100%; }
+.sv-ref { margin-top: .5em; font-weight: 600; }
+.sv-layer > .sv-ref:first-child { margin-top: 0; margin-bottom: .5em; }
+.sv-b { opacity: 0; }
+
+.sv-mediaframe { background: #000; }
+.sv-img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
+.sv-play { position: absolute; left: 50%; top: 50%; width: 14%; aspect-ratio: 1; transform: translate(-50%, -50%); }
+.sv-cd-title { margin-bottom: .2em; }
+.sv-cd-time { font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: .02em; }
+.sv-cd-msg { margin-top: .6em; opacity: .92; }

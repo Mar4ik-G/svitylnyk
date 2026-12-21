@@ -1,0 +1,20 @@
+const fs = require('fs');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+module.exports = async ({ control, quitSafely }) => {
+  const js = c => control().webContents.executeJavaScript(`(async () => { ${c} })()`);
+  const shot = async n => { await sleep(900); fs.writeFileSync(`/tmp/shot-${n}.png`, (await control().capturePage()).toPNG()); };
+  await js(`closeHelp();
+    const sid = data.songs[0].id;
+    await loadItem({ type: 'song', id: sid }); goLive(0, 0); await loadItem({ type: 'song', id: sid }); goLive(3, 3);
+    await goToRef('Рим 8:28'); showTarget(); await goToRef('Пс 23:1'); showTarget(); await goToRef('Ів 3:16-17'); showTarget();
+    $('freeText').value = 'Сьогодні о 18:00 — молодіжне зібрання'; await showFreeText();
+    await loadItem({ type: 'song', id: sid }); goLive(3, 3); setTab('songs');`);
+  await shot('1-songs');
+  await js(`setTab('bible'); await goToRef('Ів 3:16'); showTarget();`);
+  await shot('2-bible');
+  await js(`setTab('text'); $('freeText').value = 'Ласкаво просимо на служіння!\\n\\nПісля служіння всіх запрошуємо на спільний обід у малому залі'; $('btnTextSave').click(); await showFreeText();`);
+  await shot('3-text');
+  await js(`setTab('bible'); $('bibleSel').value = bibleList.find(b => b.id.includes('npu')).id; $('bibleSel').onchange({ target: $('bibleSel') }); showBooks();`);
+  await shot('4-translations');
+  await quitSafely();
+};

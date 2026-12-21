@@ -1,0 +1,21 @@
+const fs = require('fs');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+module.exports = async ({ control, quitSafely }) => {
+  const js = c => control().webContents.executeJavaScript(`(async () => { ${c} })()`);
+  const shot = async n => { await sleep(1000); fs.writeFileSync(`/tmp/shot-${n}.png`, (await control().capturePage()).toPNG()); };
+  const b64 = f => fs.readFileSync('/home/claude/vbmtest/' + f).toString('base64');
+  await js(`closeHelp();
+    const r = await api.parseSongbook('pv.vbm', Uint8Array.from(atob('${b64('pv.vbm')}'), c => c.charCodeAt(0)));
+    for (let i = 0; i < 40; i++) r.book.songs.push({ title: ['Благословен Господь', 'Вірю в Тебе', 'Господь — моя сила', 'Дякую Тобі', 'Ісус — Цар', 'Славлю Тебе', 'Ти добрий', 'Хвалить, хвалить'][i % 8] + (i >= 8 ? ' ' + (i + 1) : ''), author: '', parts: [{ kind: 'Куплет', text: 'Рядок\\nрядок' }] });
+    setTimeout(() => $('askButtons').querySelector('.primary').click(), 300);
+    await importSongbooks([r]);`);
+  await sleep(500);
+  await js(`await loadItem({ type: 'song', id: data.songs.find(x => x.title === 'Святий, святий, святий').id }); goLive(0, 0); $('toast').classList.add('hidden');`);
+  await shot('10-songbook');
+  await js(`const r = await api.parseSongbook('pv.vbm', Uint8Array.from(atob('${b64('pv.vbm')}'), c => c.charCodeAt(0))); r.book.title = 'Псалми Сіону'; importSongbooks([r]);`);
+  await shot('11-import-dialog');
+  await js(`$('askModal')._cancel(); openEditor(null, { title: 'В Тебе я нуждаюсь', author: 'M.Worship', text: 'Intro:\\nAm F C G\\n\\n1 Куплет:\\nВот моё сердце здесь,\\nИду к Тебе как есть.\\n\\nВот моя вера, Бог,\\nС горчичное зерно.\\n\\nПроигрыш x2\\nОооо\\n\\nПрипев: x2\\nВ Тебе я нуждаюсь, о Иисус!\\nЯ жить Тобой жажду\\n(x2)\\n\\nБридж:\\nВот я! Боже\\nЯви мне Себя, о Иисус!' });`);
+  await js(`const s = $('edPreview').querySelectorAll('.slide')[2]; s.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); s.classList.add('hovered');`);
+  await shot('12-editor-blocks');
+  await quitSafely();
+};

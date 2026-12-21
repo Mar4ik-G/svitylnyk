@@ -1,0 +1,36 @@
+/* Варіант «Великий»: для волонтерів — крупний текст, великі кнопки, мінімум дрібниць */
+body {
+  --bg: #0e1420; --panel: #131b2a; --panel2: #1a2436; --panel3: #223047; --line: #243149; --line2: #31415f;
+  --text: #f2f5fb; --muted: #a3afc5; --faint: #6c7894;
+  --accent: #ffc94a; --accent-hover: #ffd570; --on-accent: #1b1300;
+  --live: #ff4d5e; --live-hover: #ff6676; --prev: #58a6ff;
+  --hdr: #0b111b; --center: #0f1624; --sel-bg: rgba(88,166,255,.12); --live-bg: rgba(255,77,94,.12);
+  font-size: 15.5px;
+}
+header.top { height: 64px; }
+.brand-name { font-size: 18px; }
+.tabs { padding: 4px; border-radius: 12px; }
+.tabs button { height: 44px; padding: 0 16px; font-size: 15.5px; font-weight: 600; border-radius: 9px; }
+.tabs button .ico { width: 19px; height: 19px; }
+.tabs button.active { background: var(--accent); color: var(--on-accent); }
+.tabs button.active .ico { color: var(--on-accent); }
+button { min-height: 40px; font-size: 15px; }
+.list li { padding: 9px 11px !important; font-size: 15px; }
+.pinned .list li, .recent .list li { padding: 6px 10px !important; }
+.slides { gap: 8px; }
+.slide { padding: 14px 120px 15px 14px; border-radius: 12px; border-width: 2px; }
+.slide .sn { width: 30px; height: 30px; font-size: 14px; }
+.slide .lbl { font-size: 12px; }
+.slide .txt { font-size: 18px; line-height: 1.45; }
+.slide.live::after { font-size: 12px; padding: 4px 9px; top: 13px; }
+.itemtitle { font-size: 19px; }
+.badge { font-size: 13px; }
+.mon-head { height: 26px; }
+.golive { height: 58px; font-size: 18px; border-radius: 12px; }
+.golive .ico { width: 22px; height: 22px; }
+.ctl-grid { gap: 8px; }
+.ctl-grid button { height: 56px; font-size: 16.5px; font-weight: 600; border-radius: 12px; }
+.ctl-grid button .ico { width: 21px; height: 21px; }
+.ctl-grid kbd, .golive kbd { display: none; }
+.card { border-radius: 12px; }
+input[type="text"], input[type="search"], input:not([type]) { height: 44px; font-size: 15.5px; }

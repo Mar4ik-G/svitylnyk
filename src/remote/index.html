@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0e1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Світильник">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/remote/apple-touch-icon.png">
+<title>Світильник — пульт</title>
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/screenfonts.css">
+<link rel="stylesheet" href="/render.css">
+<link rel="stylesheet" href="/remote/app.css">
+</head>
+<body>
+<header id="top">
+  <div class="screen" id="screen"><div class="screen-in" id="screenIn"></div><div class="state" id="stateBadge"></div></div>
+  <div class="now">
+    <div class="now-t" id="nowTitle">Нічого не показано</div>
+    <div class="now-s" id="nowSub"></div>
+  </div>
+  <div class="hbtns"><button class="mode" id="btnMode" aria-label="Режим пульта"><i data-i="settings"></i><span id="modeName"></span></button>
+  <button class="minify" id="btnMini" aria-label="Згорнути екран"><i data-i="chev-down"></i></button></div>
+</header>
+<div class="offline hidden" id="offline">Немає зв’язку з комп’ютером. Перепідключаюсь…</div>
+
+<main id="view"></main>
+
+<div class="ctl">
+  <button id="bPrev" class="big"><i data-i="arrow-left"></i><span>Назад</span></button>
+  <button id="bHide"><i data-i="eye-off"></i><span>Сховати</span></button>
+  <button id="bBlack"><i data-i="power"></i><span>Вимкнути</span></button>
+  <button id="bNext" class="big primary"><span>Далі</span><i data-i="arrow-right"></i></button>
+</div>
+<nav class="tabs" id="tabs">
+  <button data-tab="now" class="on"><i data-i="monitor"></i><span>Зараз</span></button>
+  <button data-tab="songs"><i data-i="music"></i><span>Пісні</span></button>
+  <button data-tab="bible"><i data-i="book"></i><span>Біблія</span></button>
+  <button data-tab="media"><i data-i="images"></i><span>Медіа</span></button>
+  <button data-tab="more"><i data-i="text"></i><span>Ще</span></button>
+</nav>
+<div class="toast hidden" id="toast"></div>
+
+<script src="/icons.js"></script>
+<script src="/render.js"></script>
+<script src="/remote/app.js"></script>
+</body>
+</html>

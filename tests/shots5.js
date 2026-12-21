@@ -1,0 +1,33 @@
+const fs = require('fs');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+module.exports = async ({ control, quitSafely }) => {
+  const js = c => control().webContents.executeJavaScript(`(async () => { ${c} })()`);
+  const shot = async n => { await sleep(1100); fs.writeFileSync(`/tmp/shot-${n}.png`, (await control().capturePage()).toPNG()); };
+  await shot('0-help');
+  await js(`closeHelp();
+    for (const t of ['Велика благодать', 'Господь — мій Пастир', 'Дух Святий', 'Свят, свят, свят']) data.songs.push({ id: uid(), title: t, author: 'Хвала', text: 'Куплет 1:\\nРядок\\n\\nПриспів:\\nАлилуя', created: Date.now() });
+    renderSongList(); const sid = data.songs[0].id;
+    setTab('bible'); await goToRef('Пс 23:1'); showTarget(); await goToRef('Рим 8:28'); showTarget();
+    $('freeText').value = 'Сьогодні о 18:00 — молодіжне зібрання'; await showFreeText();
+    data.texts.unshift({ id: uid(), text: 'Ласкаво просимо на служіння!', created: Date.now() });
+    data.plans = [{ id: 'p1', name: 'Недільне служіння', created: Date.now(), items: [{ type: 'song', id: sid, title: 'В Тебе я нуждаюсь' }, { type: 'bible', bibleId: data.settings.bibleId, book: 42, ch: 3, v1: 16, v2: 16, title: 'Від Івана 3:16' }, { type: 'text', text: 'Оголошення', title: 'Оголошення' }] }]; data.settings.activePlan = 'p1';
+    setTab('songs'); await loadItem({ type: 'song', id: sid }); goLive(3, 3); $('toast').classList.add('hidden');`);
+  await shot('1-songs');
+  await js(`setTab('bible'); await goToRef('Ів 3:16'); showTarget(); $('toast').classList.add('hidden');`);
+  await shot('2-bible');
+  await js(`setTab('text'); renderTemplates(); $('freeText').value = 'Ласкаво просимо на служіння!\\n\\nПісля служіння всіх запрошуємо на спільний обід'; await showFreeText(); $('toast').classList.add('hidden');`);
+  await shot('3-text');
+  await js(`setTab('plan'); await openPlanItem(0); $('toast').classList.add('hidden');`);
+  await shot('4-plan');
+  await js(`openEditor(data.songs[0].id);`);
+  await shot('5-editor');
+  await js(`closeEditor(true); $('styleDrawer').classList.remove('hidden');`);
+  await shot('6-settings');
+  await js(`$('styleDrawer').classList.add('hidden'); setTab('songs'); $('tvStatus').click();`);
+  await shot('7-tv');
+  await js(`$('tvPop').classList.add('hidden'); showMenu($('btnMenu'));`);
+  await shot('8-menu');
+  await js(`document.querySelectorAll('.popmenu').forEach(m => m.remove());`);
+  for (const t of ['light', 'navy', 'contrast']) { await js(`data.settings.uiTheme = '${t}'; applyUiTheme(); $('toast').classList.add('hidden');`); await shot('9-' + t); }
+  await quitSafely();
+};
