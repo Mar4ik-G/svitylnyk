@@ -711,7 +711,8 @@ body[data-ui="light"] input[type=time] { color-scheme: light; }
 .ls-level i { display: block; height: 100%; width: 0; background: var(--faint); transition: width .12s; }
 .ls-level i.speech { background: var(--ok); }
 #lsState.err { color: var(--live); }
-#lsState:empty, #lsText:empty { display: none; }
+#lsTiming.err { color: var(--warn); }
+#lsTiming:empty, #lsState:empty, #lsText:empty { display: none; }
 #lsSetup { display: flex; flex-direction: column; gap: 8px; }
 .ls-text { max-height: 90px; overflow: auto; user-select: text; }
 .heard { flex-shrink: 0; border-bottom: 1px solid var(--line); padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; }

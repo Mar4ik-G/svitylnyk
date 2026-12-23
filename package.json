@@ -8,7 +8,7 @@
   "productName": "Svitylnyk",
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win portable --x64",
+    "dist:win": "./native/fetch-win.sh && electron-builder --win portable --x64",
     "dist:mac": "./native/build.sh && electron-builder --mac zip --x64 --arm64",
     "dist": "electron-builder"
   },
@@ -40,6 +40,9 @@
     },
     "win": {
       "icon": "build/icon.png",
+      "extraResources": [
+        { "from": "build/native/win", "to": "speech" }
+      ],
       "target": [
         {
           "target": "nsis",

@@ -535,10 +535,12 @@ ipcMain.handle('speech', safe((_e, op, arg) => {
   if (op === 'info') return speech.info();
   if (op === 'start') { speech.start(arg || {}); return true; }
   if (op === 'stop') { speech.stop(); return true; }
-  if (op === 'download') { speech.download(); return true; }
+  if (op === 'download') { speech.download(String(arg)); return true; }
   if (op === 'cancelDownload') { speech.cancelDownload(); return true; }
   return null;
 }));
+ipcMain.on('speech:pcm', (_e, gen, bytes) => speech.pcm(gen, bytes));
+ipcMain.on('speech:captureFailed', (_e, gen, msg) => speech.captureFailed(gen, String(msg)));
 app.on('will-quit', () => { speech.cancelDownload(); speech.stop(); });
 ipcMain.on('session:set', (_e, s) => { session = s; });
 ipcMain.handle('session:get', () => session);
@@ -681,7 +683,7 @@ if (!gotLock) {
     try { powerSaveBlocker.start('prevent-display-sleep'); } catch (e) { log('powerSave', e); }
 
     createControl();
-    createOutput();
+    if (!process.env.SV_NO_OUTPUT) createOutput();   // тести без вікна екрана
 
     screen.on('display-added', (_e, d) => {
       log('Підключено екран', d.size);
