@@ -551,7 +551,7 @@ ipcMain.handle('bible:load', safe((_e, id) => {
 ipcMain.handle('bible:import', safe(async () => {
   const r = await dialog.showOpenDialog(controlWin, {
     title: 'Додати переклад Біблії',
-    message: 'Підходить наш JSON, XML Zefania, USFX чи OSIS (eBible.org, CrossWire) або текст «вірш на рядок» (VPL). Архів .zip спершу розпакуйте.',
+    message: 'Підходить наш JSON, JSON з bolls.life, XML Zefania, USFX чи OSIS (eBible.org, CrossWire) або текст «вірш на рядок» (VPL). Архів .zip спершу розпакуйте.',
     filters: [{ name: 'Переклад Біблії', extensions: ['json', 'xml', 'usfx', 'osis', 'txt'] }],
     properties: ['openFile']
   });

@@ -460,8 +460,18 @@ async function buildSlides(item) {
   const verses = book.chapters[item.ch - 1] || [];
   return {
     title: `${book.name} ${item.ch}`, sub: bible.name,
-    slides: verses.map((t, i) => ({ label: String(i + 1), text: (t && t.trim()) || '(у цьому перекладі вірша немає)', kind: 'bible', verse: i + 1, ref: `${book.name} ${item.ch}:${i + 1}`, missing: !t || t.startsWith('(у джерелі') }))
+    slides: verses.map((t, i) => ({ label: String(i + 1), text: (t && t.trim()) || '(у цьому перекладі вірша немає)', kind: 'bible', verse: i + 1, ref: `${book.name} ${item.ch}:${i + 1}`, missing: noVerse(t) }))
   };
+}
+// Вірші, яких немає в перекладі (порожні), на екран не йдуть: беремо наступний вірш із текстом.
+const noVerse = t => !(t && t.trim()) || t.startsWith('(у джерелі');
+const isGap = s => !!s && s.kind === 'bible' && !!s.missing;
+function skipGaps(list, i, dir) { while (isGap(list[i])) i += dir; return i; }
+// вибрано порожній вірш — у перегляд ставимо наступний із текстом (якщо далі такого немає, лишаємо як є)
+function fixSelGap() {
+  if (sel < 0 || !isGap(slides[sel])) return;
+  const k = skipGaps(slides, sel, 1); if (k >= slides.length) return;
+  selEnd = Math.max(k, selEnd); sel = k;
 }
 async function loadItem(item, opts = {}) {
   const b = await buildSlides(item);
@@ -481,6 +491,7 @@ async function loadItem(item, opts = {}) {
       : liveHere ? (live.end + 1 < slides.length ? live.end + 1 : -1)
       : (slides.length ? 0 : -1);
   selEnd = opts.selEnd != null ? Math.min(opts.selEnd, slides.length - 1) : sel;
+  fixSelGap();
   selAuto = false;
   if (opts.planPos == null) planPos = -1;
   renderSlides();
@@ -561,7 +572,7 @@ function renderSlides() {
       const act = e.target.closest('[data-act]');
       if (act) { e.stopPropagation(); return presCardAction(act.dataset.act, s); }
       if (e.shiftKey && current.type === 'bible' && sel >= 0) selEnd = i;
-      else sel = selEnd = i;
+      else { sel = selEnd = i; fixSelGap(); }
       selAuto = false;
       if (instant && !e.shiftKey) goLive(i, i);
       else { renderSlides(); renderMonitors(); }
@@ -663,7 +674,9 @@ function composeSlide(a, z) {
   if (z < 0 || !slides[z]) z = a;
   if (a > z) [a, z] = [z, a];
   if (a === z || slides[a].mediaId || slides[a].presId) return { ...slides[a], media: slides[a].media ? { ...slides[a].media } : undefined };
-  const part = slides.slice(a, z + 1);
+  const part = slides.slice(a, z + 1).filter(s => !isGap(s));
+  if (!part.length) return { ...slides[a] };
+  if (part.length === 1) return { ...part[0] };
   const first = part[0];
   if (first.kind === 'bible') {
     return {
@@ -694,6 +707,13 @@ function goLive(a, z) {
   if (!current || a == null || a < 0 || !slides[a]) { toast('Клацніть слайд, який треба показати'); return; }
   if (z == null || z < 0 || !slides[z]) z = a;
   if (a > z) [a, z] = [z, a];
+  if (isGap(slides[a])) {
+    const k = skipGaps(slides, a, 1);
+    if (k >= slides.length) { toast('У цьому перекладі цього вірша немає — оберіть інший переклад', { err: true }); return; }
+    if (k > z) toast(`Вірша ${slides[a].verse} у цьому перекладі немає — показую ${slides[k].verse}`);
+    a = k; z = Math.max(z, k);
+  }
+  z = Math.max(a, skipGaps(slides, z, -1));
   if (slides[a].missing) { toast('Файл цього елемента не знайдено. Видаліть його й додайте заново.', { err: true }); return; }
   if (slides[a].mediaId) z = a;
   const key = itemKey(current);
@@ -701,7 +721,7 @@ function goLive(a, z) {
   live = { key, index: a, end: z, slide: composeSlide(a, z), label: currentTitle, item: { ...current } };
   hidden = false; black = false;
   // у перегляді — наступний слайд, щоб було видно, що далі
-  { const nx = current.type === 'pres' ? nextShown(slides, z + 1, 1) : z + 1; if (nx < slides.length) sel = selEnd = nx; else sel = selEnd = -1; }
+  { const nx = current.type === 'pres' ? nextShown(slides, z + 1, 1) : skipGaps(slides, z + 1, 1); if (nx < slides.length) sel = selEnd = nx; else sel = selEnd = -1; }
   if (current.type === 'pres' && slides[a].bref) { try { const s0 = slides[a]; statRecord(data.stats, { type: 'bible', ...s0.bref }, s0.verse, s0.v2 || s0.verse, Date.now(), s0.ref); } catch (e) { console.warn('stats', e); } }
   selAuto = sel >= 0;
   if ((changedItem || current.type === 'bible') && current.type !== 'media' && current.type !== 'pres') addHistory(current, a, z);
@@ -728,12 +748,14 @@ function step(dir) {
     // цей пункт ще не на екрані — стрілки рухають вибір у перегляді
     let n = Math.max(0, Math.min(slides.length - 1, (sel < 0 ? -1 : sel) + dir));
     if (current.type === 'pres') { const k = nextShown(slides, n, dir); if (k >= 0 && k < slides.length) n = k; }
+    else if (isGap(slides[n])) { const k = skipGaps(slides, n, dir); if (!slides[k]) return; n = k; }
     sel = selEnd = n; selAuto = false; renderSlides(); renderMonitors(); scrollToSel();
     return;
   }
   const span = live.end - live.index;
   const len = current.type === 'bible' ? span + 1 : 1;
-  let a = dir > 0 ? live.end + 1 : live.index - len;
+  // порожні вірші пропускаємо; назад — рахуємо від останнього вірша з текстом, щоб нічого не загубити
+  let a = dir > 0 ? skipGaps(slides, live.end + 1, 1) : skipGaps(slides, live.index - 1, -1) + 1 - len;
   if (current.type === 'pres') a = nextShown(slides, a, dir);
   if (a < 0) { toast('Це перший слайд'); return; }
   if (a >= slides.length) {
@@ -2371,9 +2393,16 @@ async function presBibleSlides(x) {
   const name = book ? book.name : '?';
   const v1 = Math.max(1, x.v1), v2 = Math.max(v1, Math.min(x.v2 || v1, vs.length || v1));
   const list = []; for (let v = v1; v <= v2; v++) list.push({ v, t: (vs[v - 1] || '').trim() || '(у цьому перекладі вірша немає)' });
-  const refR = `${name} ${x.ch}:${v1}${v2 > v1 ? '-' + v2 : ''}`;
+  // порожні вірші пропускаємо; якщо порожнє все місце — беремо наступний вірш із текстом
+  if (list.some(o => noVerse(vs[o.v - 1]))) {
+    const full = list.filter(o => !noVerse(vs[o.v - 1]));
+    if (!full.length) { const k = vs.findIndex((t, i) => i >= v2 && !noVerse(t)); if (k >= 0) full.push({ v: k + 1, t: vs[k].trim() }); }
+    if (full.length) list.splice(0, list.length, ...full);
+  }
+  const f1 = list[0].v, f2 = list[list.length - 1].v;
+  const refR = `${name} ${x.ch}:${f1}${f2 > f1 ? '-' + f2 : ''}`;
   const base = { kind: 'bible', insId: x.id, bref: { bibleId: bid, book: x.book, ch: x.ch } };
-  if (x.joined) return [{ ...base, uid: x.id, label: refR.replace('-', '–'), text: list.map(o => SUPS(o.v) + ' ' + o.t).join(' '), ref: refR, verse: v1, v2, insFirst: true, insN: list.length }];
+  if (x.joined) return [{ ...base, uid: x.id, label: refR.replace('-', '–'), text: list.map(o => SUPS(o.v) + ' ' + o.t).join(' '), ref: refR, verse: f1, v2: f2, insFirst: true, insN: list.length }];
   return list.map((o, k) => ({ ...base, uid: x.id + ':' + o.v, label: `${name} ${x.ch}:${o.v}`, text: o.t, ref: `${name} ${x.ch}:${o.v}`, verse: o.v, insFirst: k === 0, insN: list.length, insRef: refR.replace('-', '–') }));
 }
 async function buildPresSlides(p) {

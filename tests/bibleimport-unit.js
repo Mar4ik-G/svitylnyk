@@ -45,6 +45,18 @@ const l = BI.parse('ukrtest_vpl.txt', vpl);
 check('VPL: Бут 1:1', v(l, 0, 1, 1) === 'На початку створив Бог небо та землю.');
 check('VPL: Мт 5:3', v(l, 39, 5, 3) === 'блаженні 3');
 
+// 4б. bolls.life (плаский JSON)
+const row = (book, chapter, verse, text) => ({ pk: 1, translation: 'CUV23', book, chapter, verse, text, comment: 'примітка' });
+const bo = BI.parse('CUV23.json', JSON.stringify([
+  row(43, 3, 16, '<sup>ⓐ</sup>Бо так Бог <i>полюбив</i> світ<sup>[1]</sup>, що дав [Свого] Сина.</J>'),
+  row(19, 23, 1, '<b>Псалом Давида.</b> ГОСПОДЬ — мій Пастир.<br>'),
+  row(67, 1, 1, 'апокриф'),
+  ...Array.from({ length: 25 }, (_, i) => row(40, 5, i + 1, 'вірш ' + (i + 1)))
+]));
+check('bolls.life: Ів 3:16 без виносок і тегів', v(bo, 42, 3, 16) === 'Бо так Бог полюбив світ, що дав [Свого] Сина.');
+check('bolls.life: Пс 23:1', v(bo, 18, 23, 1) === 'Псалом Давида. ГОСПОДЬ — мій Пастир.');
+check('bolls.life: назва, ліцензія, 66 книг', /Сучасний/.test(bo.name) && /©/.test(bo.license) && bo.books.length === 66);
+
 // 5. Нумерація псалмів
 const lxxBooks = BI.UK_NAMES.map(n => ({ name: n, chapters: [] }));
 lxxBooks[18].chapters = Array.from({ length: 151 }, (_, i) => Array.from({ length: i === 8 ? 39 : 10 }, (_, k) => 'в' + k));

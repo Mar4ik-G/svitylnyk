@@ -1,5 +1,5 @@
 // Імпорт перекладу Біблії з файлу: наш JSON, XML Zefania, USFX чи OSIS (eBible.org, CrossWire)
-// і текст «вірш на рядок» (VPL з eBible.org: «GEN 1:1 Текст»).
+// JSON bolls.life (плаский список віршів) і текст «вірш на рядок» (VPL з eBible.org: «GEN 1:1 Текст»).
 // Результат — { name, books: [66 × { name, chapters: [[вірші]] }], numbering?, license? }.
 // Неканонічні книги пропускаємо. Псалми з нумерацією Септуаґінти (як у Синодальному) позначаємо numbering: 'lxx'.
 (function () {
@@ -52,6 +52,19 @@
     if (obj.numbering !== 'lxx' && lxxPsalms(obj)) obj.numbering = 'lxx';
     if (!obj.name) obj.name = fallbackName;
     return obj;
+  }
+  // bolls.life: [{ translation, book: 1–66, chapter, verse, text, comment? }], у text — HTML із виносками
+  const BOLLS = { CUV23: { name: 'Сучасний переклад (УБТ, 2023)', license: 'Біблія. Сучасний переклад © Українське Біблійне Товариство, 2020–2023' } };
+  function fromBolls(list, fallbackName) {
+    const books = empty();
+    for (const r of list) {
+      if (!r || typeof r.text !== 'string') continue;
+      // <sup> — позначки виносок, <S> — номери Стронга
+      const text = clean(r.text.replace(/<(sup|S)\b[^>]*>[\s\S]*?<\/\1>/g, '').replace(/<br\s*\/?>/gi, ' '));
+      if (text) put(books, r.book - 1, r.chapter, r.verse, text);
+    }
+    const known = BOLLS[list[0] && list[0].translation];
+    return finish(books, known ? known.name : fallbackName, { license: known && known.license });
   }
   function fromZefania(x, fallbackName) {
     const books = empty();
@@ -110,7 +123,7 @@
     const base = String(fileName || '').replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Мій переклад';
     let t = String(text || '').replace(/^\uFEFF/, '');
     const head = t.slice(0, 4000);
-    if (/^\s*[{[]/.test(t)) return fromJson(JSON.parse(t), base);
+    if (/^\s*[{[]/.test(t)) { const j = JSON.parse(t); return Array.isArray(j) ? fromBolls(j, base) : fromJson(j, base); }
     if (/<XMLBIBLE\b/i.test(head) || /<BIBLEBOOK\b/i.test(t.slice(0, 200000))) return fromZefania(t, base);
     if (/<usfx\b/i.test(head)) return fromMilestones(t, base, 'usfx');
     if (/<osis\b/i.test(head)) return fromMilestones(t, base, 'osis');
