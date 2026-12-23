@@ -3249,6 +3249,7 @@ async function init() {
   bindStats();
   bindBiblePick();
   bindInvites();
+  bindListen();
   renderSongList();
   renderPlans();
   setTab(['songs', 'bible', 'text', 'media', 'music', 'pres', 'plan'].includes(data.settings.tab) ? data.settings.tab : 'songs');

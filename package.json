@@ -9,7 +9,7 @@
   "scripts": {
     "start": "electron .",
     "dist:win": "electron-builder --win portable --x64",
-    "dist:mac": "electron-builder --mac zip --x64 --arm64",
+    "dist:mac": "./native/build.sh && electron-builder --mac zip --x64 --arm64",
     "dist": "electron-builder"
   },
   "devDependencies": {
@@ -27,6 +27,7 @@
       "vbm.js",
       "remote.js",
       "cloud.js",
+      "speech.js",
       "preload.js",
       "src/**",
       "bibles/**",
@@ -63,6 +64,12 @@
       "icon": "build/icon.png",
       "category": "public.app-category.productivity",
       "minimumSystemVersion": "13.0",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Світильник слухає проповідника, щоб підказувати місця з Біблії. Звук не записується."
+      },
+      "extraResources": [
+        { "from": "build/native/audiotap", "to": "speech/audiotap" }
+      ],
       "target": [
         {
           "target": "dmg",

@@ -1,0 +1,7 @@
+#!/usr/bin/env node
+// Підробка native/audiotap для тесту: замість пульта — файл SV_FAKE_PCM (16 кГц, моно, s16le) у реальному часі
+const fs = require('fs');
+if (process.argv[2] === 'list') { console.log(JSON.stringify([{ uid: 'mic', name: 'Мікрофон', channels: 1 }, { uid: 'desk', name: 'X-USB', channels: 32 }])); process.exit(0); }
+const b = fs.readFileSync(process.env.SV_FAKE_PCM); let i = 0;
+setInterval(() => { const c = b.subarray(i, i + 1600); i += 1600; process.stdout.write(c.length === 1600 ? c : Buffer.alloc(1600)); }, 50);
+process.stdin.resume(); process.stdin.on('end', () => process.exit(0));

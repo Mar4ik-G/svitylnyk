@@ -31,6 +31,7 @@
     <button id="mmName" class="mm-name" title="Відкрити вкладку «Музика»"><span class="eq"><i></i><i></i><i></i></span><span class="nm"></span><span class="tm"></span></button>
     <button id="mmFade" class="icon-btn" title="Плавно зупинити музику"><i data-i="fade"></i></button>
   </div>
+  <button id="btnListen" class="listen" title="Слухати проповідника й підказувати місця з Біблії"><i data-i="mic"></i><span class="lbl">Слухати</span></button>
   <button id="remoteBadge" class="rbadge hidden" title="Підключені телефони"><i data-i="phone"></i><span>0</span></button>
   <button id="tvStatus" class="tv off" title="Стан телевізора / проектора"><span class="dot"></span><span class="lbl">Перевіряю екран…</span><i data-i="chev-down" class="chev"></i></button>
   <button id="btnStats" class="icon-btn" title="Статистика: що співали й читали"><i data-i="chart"></i></button>
@@ -204,6 +205,7 @@
         <button id="btnEdit" class="ghost" disabled title="Редагувати пісню"><i data-i="edit"></i>Редагувати</button>
       </div>
     </div>
+    <div class="heard hidden" id="heard"></div>
     <div class="slides" id="slides"></div>
   </section>
 
@@ -292,6 +294,19 @@
 </footer>
 
 <!-- Стан телевізора -->
+<div class="popover hidden" id="listenPop">
+  <div class="pop-title">Підказки місць із Біблії</div>
+  <div class="muted small">Світильник слухає проповідника й пропонує місця, які той назвав або процитував. На екран нічого не виводиться саме. Звук не записується і нікуди не надсилається.</div>
+  <div id="lsSetup" class="hidden"><div class="small" id="lsSetupText"></div><button id="lsDownload" class="primary"></button></div>
+  <label class="cap">Звуковий вхід</label>
+  <select id="lsDevice"></select>
+  <label class="cap">Канал мікрофона проповідника</label>
+  <select id="lsChannel"></select>
+  <div class="ls-level"><i id="lsLevel"></i></div>
+  <div class="small" id="lsState"></div>
+  <button id="lsToggle" class="primary"></button>
+  <div class="ls-text small muted" id="lsText"></div>
+</div>
 <div class="popover hidden" id="tvPop">
   <div class="pop-title" id="tvPopTitle"></div>
   <div class="muted small" id="tvPopText"></div>
@@ -563,8 +578,10 @@
 <script src="songparse.js"></script>
 <script src="bibleref.js"></script>
 <script src="biblesearch.js"></script>
+<script src="speechref.js"></script>
 <script src="presorder.js"></script>
 <script src="invites.js"></script>
+<script src="listen.js"></script>
 <script src="control.js"></script>
 </body>
 </html>

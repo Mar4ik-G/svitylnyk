@@ -701,3 +701,25 @@ body[data-ui="light"] input[type=time] { color-scheme: light; }
 .inv .m { color: var(--muted); font-size: 11.5px; } .inv.fresh .m { color: var(--accent); font-weight: 600; }
 .inv button { height: 28px; font-size: 12.5px; flex-shrink: 0; }
 .inv-err { color: var(--live); font-size: 12.5px; } .inv-err:empty { display: none; }
+
+/* ---------- Слухання проповідника ---------- */
+.listen .ico { color: var(--muted); }
+.listen.starting .ico { color: var(--warn); }
+.listen.on .ico { color: var(--ok); }
+.listen.on.speech { border-color: var(--ok); }
+.ls-level { height: 6px; border-radius: 3px; background: var(--panel3); overflow: hidden; flex-shrink: 0; }
+.ls-level i { display: block; height: 100%; width: 0; background: var(--faint); transition: width .12s; }
+.ls-level i.speech { background: var(--ok); }
+#lsState.err { color: var(--live); }
+#lsState:empty, #lsText:empty { display: none; }
+#lsSetup { display: flex; flex-direction: column; gap: 8px; }
+.ls-text { max-height: 90px; overflow: auto; user-select: text; }
+.heard { flex-shrink: 0; border-bottom: 1px solid var(--line); padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; }
+.hd-item { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 10px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; }
+.hd-item:hover { background: var(--panel2); }
+.hd-item.first { background: var(--active-bg); border-color: var(--active-line); padding-top: 8px; padding-bottom: 8px; }
+.hd-body { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.hd-item.first b { font-size: 15px; }
+.hd-how { color: var(--muted); font-size: 11.5px; margin: 0 10px 0 8px; }
+.hd-text { color: var(--muted); }
+.hd-live { color: var(--muted); font-size: 12px; padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: ltr; }

@@ -5,3 +5,4 @@ dist/
 .wrangler/
 .dev.vars*
 cloud/site-key.txt
+build/native/

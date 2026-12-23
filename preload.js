@@ -56,5 +56,7 @@ contextBridge.exposeInMainWorld('api', {
   presSavePage: (f, b) => ipcRenderer.invoke('pres:savePage', f, b),
   clickerGlobal: on => ipcRenderer.invoke('clicker:global', on),
   onRemoteKey: cb => ipcRenderer.on('remote-key', (_e, k) => cb(k)),
+  speech: (op, arg) => ipcRenderer.invoke('speech', op, arg),
+  onSpeech: cb => ipcRenderer.on('speech:event', (_e, m) => cb(m)),
   onNotify: cb => ipcRenderer.on('notify', (_e, m) => cb(m))
 });

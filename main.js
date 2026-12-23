@@ -526,6 +526,20 @@ ipcMain.handle('cloud:call', async (_e, op, cfg, ...args) => {
   } catch (e) { return { ok: false, error: e.message }; }
 });
 ipcMain.on('log', (_e, msg) => log('[пульт]', msg));
+// слухання проповідника (підказки місць із Біблії)
+const speech = require('./speech')({
+  dataDir, appDir: __dirname, resourcesDir: process.resourcesPath || '', log,
+  send: m => { if (controlWin && !controlWin.isDestroyed()) controlWin.webContents.send('speech:event', m); }
+});
+ipcMain.handle('speech', safe((_e, op, arg) => {
+  if (op === 'info') return speech.info();
+  if (op === 'start') { speech.start(arg || {}); return true; }
+  if (op === 'stop') { speech.stop(); return true; }
+  if (op === 'download') { speech.download(); return true; }
+  if (op === 'cancelDownload') { speech.cancelDownload(); return true; }
+  return null;
+}));
+app.on('will-quit', () => { speech.cancelDownload(); speech.stop(); });
 ipcMain.on('session:set', (_e, s) => { session = s; });
 ipcMain.handle('session:get', () => session);
 
