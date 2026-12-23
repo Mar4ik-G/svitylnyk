@@ -1,5 +1,5 @@
 // Слухання проповідника: звук → фрази → текст. Усе працює на цьому комп'ютері, звук нікуди не надсилається й не зберігається.
-//   звук дає native/audiotap (macOS, будь-який канал) або вікно пульта (Windows, src/tapworklet.js); тут ділимо його на фрази за паузами;
+//   звук дає native/audiotap (macOS і Windows, будь-який канал), а якщо його немає — вікно пульта (src/tapworklet.js, лише 2 канали); тут ділимо його на фрази за паузами;
 //   whisper-server (whisper.cpp) на 127.0.0.1 перетворює фразу на текст.
 const { spawn, execFile } = require('child_process');
 const crypto = require('crypto');
@@ -76,13 +76,19 @@ const fail = code => Object.assign(new Error(ERR[code] || code), { code });
 
 module.exports = ({ dataDir, appDir, resourcesDir, log, send }) => {
   const find = list => list.find(p => { try { return p && fs.statSync(p).isFile(); } catch { return false; } }) || null;
-  const tapPath = () => process.env.SV_AUDIOTAP || find([path.join(resourcesDir, 'speech', 'audiotap'), path.join(appDir, 'build', 'native', 'audiotap')]);
+  const win = process.platform === 'win32';
+  const tapPath = () => process.env.SV_AUDIOTAP || find(win
+    ? [path.join(resourcesDir, 'speech', 'audiotap.exe'), path.join(appDir, 'build', 'native', 'win', 'audiotap.exe')]
+    : [path.join(resourcesDir, 'speech', 'audiotap'), path.join(appDir, 'build', 'native', 'audiotap')]);
   const enginePath = () => find(process.platform === 'win32'
     ? [path.join(resourcesDir, 'speech', 'whisper-server.exe'), path.join(appDir, 'build', 'native', 'win', 'whisper-server.exe')]
     : [path.join(resourcesDir, 'speech', 'whisper-server'), '/opt/homebrew/bin/whisper-server', '/usr/local/bin/whisper-server']);
-  // web — звук дає вікно пульта; там же й розпізнавання на самому процесорі, тому за замовчуванням швидка модель
-  const web = () => process.platform === 'win32' || !!process.env.SV_SPEECH_WEB;
-  let model = web() ? 'fast' : 'exact';
+  // на Windows розпізнає сам процесор, тому за замовчуванням швидка модель
+  const slow = win || !!process.env.SV_SPEECH_WEB;
+  // звук дає вікно пульта: помічника немає або він не бачить жодного входу (вирішує info)
+  let useWeb = !!process.env.SV_SPEECH_WEB || (win && !tapPath());
+  const web = () => useWeb;
+  let model = slow ? 'fast' : 'exact';
   const okModel = (id, p) => { try { return fs.statSync(p).size === MODELS[id].size; } catch { return false; } };
   const modelPath = (id = model) => process.env.SV_SPEECH_MODEL || [path.join(resourcesDir, 'speech', MODELS[id].file), path.join(appDir, 'build', 'native', 'win', MODELS[id].file)].find(p => okModel(id, p)) || path.join(dataDir(), 'speech', MODELS[id].file);
   const hasModel = (id = model) => process.env.SV_SPEECH_MODEL ? fs.existsSync(process.env.SV_SPEECH_MODEL) : okModel(id, modelPath(id));
@@ -92,13 +98,16 @@ module.exports = ({ dataDir, appDir, resourcesDir, log, send }) => {
 
   const devices = () => new Promise(res => {
     const p = tapPath(); if (!p) return res([]);
-    execFile(p, ['list'], { timeout: 5000 }, (e, out) => { try { res(JSON.parse(out)); } catch { if (e) log('audiotap list', e.message); res([]); } });
+    execFile(p, ['list'], { timeout: 5000, windowsHide: true, encoding: 'utf8' }, (e, out) => { try { res(JSON.parse(out)); } catch { if (e) log('audiotap list', e.message); res([]); } });
   });
-  const info = async () => ({
-    supported: web() || (process.platform === 'darwin' && !!tapPath()), web: web(), engine: !!enginePath(), defaultModel: web() ? 'fast' : 'exact',
+  const info = async () => {
+    const devs = process.env.SV_SPEECH_WEB ? [] : await devices();
+    if (win && !process.env.SV_SPEECH_WEB && state === 'off') useWeb = !devs.length;
+    return {
+    supported: web() || !!tapPath(), web: web(), engine: !!enginePath(), defaultModel: slow ? 'fast' : 'exact',
     models: Object.fromEntries(Object.keys(MODELS).map(id => [id, { ok: hasModel(id), mb: Math.round(MODELS[id].size / 1e6) }])),
-    downloading: dl ? dl.id : '', state, error: lastError, devices: web() ? [] : await devices()
-  });
+    downloading: dl ? dl.id : '', state, error: lastError, devices: web() ? [] : devs
+  }; };
 
   const freePort = () => new Promise((res, rej) => { const s = net.createServer(); s.on('error', rej); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
   // після аварійного завершення програми whisper-server міг лишитися в пам'яті — прибираємо саме його, за записаним номером
@@ -114,10 +123,10 @@ module.exports = ({ dataDir, appDir, resourcesDir, log, send }) => {
     await killStale();
     port = await freePort();
     // на процесорі: половина потоків (решта — показу), і вікно уваги під фрази до 10 с замість 30 — утричі швидше
-    const n = os.cpus().length, cpu = web() ? ['-t', String(n >= 8 ? Math.min(8, n >> 1) : Math.max(2, n - 1)), '-ac', '512'] : [];
+    const n = os.cpus().length, cpu = slow ? ['-t', String(n >= 8 ? Math.min(8, n >> 1) : Math.max(2, n - 1)), '-ac', '512'] : [];
     if (my !== gen) return;
     const p = engine = spawn(enginePath(), ['-m', modelPath(), '-l', 'uk', '--host', '127.0.0.1', '--port', String(port), '-sns', ...cpu], { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true, cwd: path.dirname(enginePath()) });
-    if (web()) try { os.setPriority(p.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch {}
+    if (slow) try { os.setPriority(p.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch {}
     try { fs.mkdirSync(path.dirname(pidFile()), { recursive: true }); fs.writeFileSync(pidFile(), String(p.pid)); } catch (e) { log('engine.pid', e.message); }
     let tail = ''; p.stderr.on('data', d => { tail = (tail + d).slice(-1500); });
     p.on('error', e => log('whisper', e));
@@ -149,10 +158,10 @@ module.exports = ({ dataDir, appDir, resourcesDir, log, send }) => {
 
   async function start({ uid, channel, model: want }) {
     stop();
-    model = MODELS[want] ? want : web() ? 'fast' : 'exact';
+    model = MODELS[want] ? want : slow ? 'fast' : 'exact';
     const my = ++gen;
     try {
-      if (!web() && (process.platform !== 'darwin' || !tapPath())) throw fail('mac-only');
+      if (!web() && !tapPath()) throw fail('mac-only');
       if (!enginePath()) throw fail('no-engine');
       if (!hasModel()) throw fail('no-model');
       setState('starting');
@@ -160,12 +169,12 @@ module.exports = ({ dataDir, appDir, resourcesDir, log, send }) => {
       if (my !== gen) return;
       ph = new Phrases(pcm => { queue.push(pcm); if (queue.length > 4) queue.shift(); pump(); }, (level, speech) => send({ type: 'level', level, speech }));
       if (web()) { send({ type: 'capture', gen: my }); return; }   // далі звук надсилає вікно пульта
-      const p = tap = spawn(tapPath(), [String(uid), String(Math.max(1, channel | 0))], { stdio: ['pipe', 'pipe', 'pipe'] });
+      const p = tap = spawn(tapPath(), [String(uid), String(Math.max(1, channel | 0))], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
       p.stdin.on('error', () => {});
       let err = ''; p.stderr.on('data', d => { err = (err + d).slice(-300); });
       p.stdout.on('data', d => { if (tap !== p) return; if (state !== 'on') setState('on'); ph.feed(d); });
       p.on('error', e => log('audiotap', e));
-      p.on('exit', code => { if (tap !== p) return; tap = null; log('audiotap завершився', code, err.trim()); stop(); setState('off', ERR[err.trim()] || ERR['start-failed']); });
+      p.on('exit', code => { if (tap !== p) return; tap = null; log('audiotap завершився', code, err.trim()); stop(); const c = err.trim().split(' ')[0]; setState('off', (win && c === 'no-permission' ? ERR['no-input'] : ERR[c]) || ERR['start-failed']); });
     } catch (e) { if (my !== gen) return; log('слухання', e.message); stop(); setState('off', e.code ? e.message : ERR['engine-failed']); }
   }
   function stop() {

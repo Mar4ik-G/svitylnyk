@@ -18,17 +18,32 @@ jobs:
       - run: ./native/fetch-win.sh
         shell: bash
       - run: npx electron-builder --win dir --x64 --publish never
+      # віртуальний звуковий кабель: справжній вхід Windows, хоч у машини немає звукової карти
+      - uses: LABSN/sound-ci-helpers@v1
       - name: Тест зібраної програми
         shell: pwsh
         run: |
-          Invoke-WebRequest https://github.com/ggml-org/whisper.cpp/raw/refs/tags/b5907/samples/jfk.wav -OutFile "$env:RUNNER_TEMP\jfk.wav"
-          $env:SV_TEST = '1'; $env:SV_NO_OUTPUT = '1'; $env:SV_SECONDS = '80'
-          $env:SV_USERDATA = "$env:RUNNER_TEMP\ud"; $env:SV_RESULT = "$env:RUNNER_TEMP\result.txt"; $env:SV_TEST_FILE = "$PWD\tests\listen-web.js"
-          $p = Start-Process "dist\win-unpacked\Svitylnyk.exe" -PassThru -ArgumentList '--no-sandbox', '--use-fake-device-for-media-stream', "--use-file-for-fake-audio-capture=$env:RUNNER_TEMP\jfk.wav"
-          if (-not $p.WaitForExit(180000)) { $p.Kill(); Write-Output '::error::не завершилося за 3 хв' }
-          Start-Sleep 2
-          $r = if (Test-Path $env:SV_RESULT) { Get-Content $env:SV_RESULT -Encoding utf8 } else { @('❌ результату немає') }
-          $r | ForEach-Object { Write-Output "::notice::$_" }
-          Get-Content "$env:RUNNER_TEMP\ud\logs\svitylnyk.log" -Encoding utf8 -ErrorAction SilentlyContinue | Select-Object -Last 15
-          if (Get-Process whisper-server -ErrorAction SilentlyContinue) { Write-Output '::error::whisper-server лишився в пам''яті'; exit 1 }
-          if (-not ($r -match 'Усе добре')) { exit 1 }
+          $jfk = "$env:RUNNER_TEMP\jfk.wav"
+          Invoke-WebRequest https://github.com/ggml-org/whisper.cpp/raw/refs/tags/b5907/samples/jfk.wav -OutFile $jfk
+          $list = & dist\win-unpacked\resources\speech\audiotap.exe list
+          Write-Output "::notice::входи: $list"
+          $env:SV_TEST = '1'; $env:SV_NO_OUTPUT = '1'; $env:SV_SECONDS = '60'; $env:SV_TEST_FILE = "$PWD\tests\listen-web.js"
+          $fail = $false
+          foreach ($mode in 'tap', 'web') {
+            $env:SV_USERDATA = "$env:RUNNER_TEMP\ud-$mode"; $env:SV_RESULT = "$env:RUNNER_TEMP\$mode.txt"
+            if ($mode -eq 'tap') {
+              $env:SV_TAP = '1'; $a = @('--no-sandbox')
+              $pl = New-Object System.Media.SoundPlayer $jfk; $pl.PlayLooping()
+            } else {
+              Remove-Item Env:SV_TAP; $env:SV_SPEECH_WEB = '1'; $pl.Stop()
+              $a = @('--no-sandbox', '--use-fake-device-for-media-stream', "--use-file-for-fake-audio-capture=$jfk")
+            }
+            $p = Start-Process "dist\win-unpacked\Svitylnyk.exe" -PassThru -ArgumentList $a
+            if (-not $p.WaitForExit(150000)) { $p.Kill(); Write-Output "::error::$mode не завершилося" }
+            Start-Sleep 2
+            $r = if (Test-Path $env:SV_RESULT) { Get-Content $env:SV_RESULT -Encoding utf8 } else { @('❌ результату немає') }
+            Write-Output "::notice::[$mode] $(($r | Out-String).Trim() -replace '\r?\n', ' ¦ ')"
+            if (-not ($r -match 'Усе добре')) { $fail = $true; $l = Get-Content "$env:SV_USERDATA\logs\svitylnyk.log" -Encoding utf8 -ErrorAction SilentlyContinue | Select-Object -Last 12; Write-Output "::error::[$mode] журнал: $(($l | Out-String).Trim() -replace '\r?\n', ' ¦ ')" }
+          }
+          if (Get-Process whisper-server, audiotap -ErrorAction SilentlyContinue) { Write-Output '::error::допоміжний процес лишився в пам''яті'; exit 1 }
+          if ($fail) { exit 1 }

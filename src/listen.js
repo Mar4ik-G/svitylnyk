@@ -98,6 +98,8 @@ function renderListen() {
   $('btnListen').querySelector('.lbl').textContent = listen.state === 'on' ? 'Слухаю' : listen.state === 'starting' ? 'Запускаю…' : 'Слухати';
   if (!I) return;
   const devs = I.devices || [];
+  // той самий вхід вікно пульта й помічник називають по-різному — після зміни способу вибираємо заново
+  const src = I.web ? 'web' : 'tap'; if (S.uid && (S.src || (devs.some(d => d.uid === S.uid) ? src : I.defaultModel === 'fast' ? 'web' : 'tap')) !== src) { S.uid = ''; S.channel = 1; } S.src = src;
   if (!devs.some(d => d.uid === S.uid) && !on) { const d = devs.find(x => x.channels > 2) || devs[0]; if (d && !S.uid) S.uid = d.uid; }
   const dev = devs.find(d => d.uid === S.uid);
   $('lsDevice').innerHTML = devs.map(d => `<option value="${esc(d.uid)}">${esc(d.name)}${d.channels > 1 ? ` (${d.channels} кан.)` : ''}</option>`).join('') + (dev || !S.uid ? '' : `<option value="${esc(S.uid)}">Вибраний раніше (не підключено)</option>`);

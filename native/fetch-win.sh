@@ -3,9 +3,15 @@
 set -e
 trap 'echo "::error::fetch-win.sh: рядок $LINENO: $BASH_COMMAND"' ERR
 cd "$(dirname "$0")/.."
-O=build/native/win; [ -f "$O/.ready-b5907" ] && exit 0
-mkdir -p "$O"; T=$(mktemp -d)
+O=build/native/win; mkdir -p "$O"; T=$(mktemp -d)
 PY=python3; "$PY" -c "" 2>/dev/null || PY=python
+# помічник для звуку: усі канали входу через WASAPI. Компілятор — mingw, а якщо його немає, zig із PyPI
+if [ native/audiotap-win.c -nt "$O/audiotap.exe" ] || [ native/pick.h -nt "$O/audiotap.exe" ]; then
+  if command -v x86_64-w64-mingw32-gcc >/dev/null; then CC="x86_64-w64-mingw32-gcc -static"
+  else "$PY" -m venv "$T/v"; V="$T/v/bin/python"; [ -x "$V" ] || V="$T/v/Scripts/python"; "$V" -m pip -q install ziglang==0.15.1; CC="$V -m ziglang cc -target x86_64-windows-gnu"; fi
+  $CC -O2 -s -Wall -o "$O/audiotap.exe" native/audiotap-win.c -lole32 -lshell32 -luuid
+fi
+[ -f "$O/.ready-b5907" ] && { rm -r "$T"; exit 0; }
 sum() { [ "$( (shasum -a 256 "$1" 2>/dev/null || sha256sum "$1") | cut -d' ' -f1)" = "$2" ] || { echo "Контрольна сума не збігається: $1"; exit 1; }; }
 curl -fLsS -o "$T/w.zip" https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip
 sum "$T/w.zip" ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b
