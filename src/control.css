@@ -724,3 +724,4 @@ body[data-ui="light"] input[type=time] { color-scheme: light; }
 .hd-how { color: var(--muted); font-size: 11.5px; margin: 0 10px 0 8px; }
 .hd-text { color: var(--muted); }
 .hd-live { color: var(--muted); font-size: 12px; padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: ltr; }
+.sw-right input:disabled { opacity: .4; cursor: default; }

@@ -21,6 +21,12 @@
     bgColor: '#000000',
     bgImage: '',
     bgDim: 0.35,
+    bgDimColor: '#000000', // колір накладання поверх фото
+    bgBlur: 0,           // розмиття фото, px для екрана висотою 1080
+    bgSaturate: 100,     // насиченість фото, %
+    bgVignette: 0,       // затемнення країв, %
+    textBox: 0,          // підкладка під текст, % непрозорості
+    textBoxColor: '#000000',
     align: 'center',
     valign: 'middle',
     shadow: true,
@@ -72,12 +78,19 @@
     }
   }
 
+  function rgba(hex, a) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+    const n = m ? parseInt(m[1], 16) : 0;
+    return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+  }
+  const clamp = (v, lo, hi, d) => { v = +v; return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
+
   function ensureStage(container, W, H) {
     let stage = container.querySelector(':scope > .sv-stage');
     if (!stage) {
       stage = document.createElement('div');
       stage.className = 'sv-stage';
-      stage.innerHTML = '<div class="sv-bg"></div><div class="sv-dim"></div><div class="sv-layer sv-a"></div><div class="sv-layer sv-b"></div><div class="sv-black"></div>';
+      stage.innerHTML = '<div class="sv-bg"></div><div class="sv-dim"></div><div class="sv-vig"></div><div class="sv-layer sv-a"></div><div class="sv-layer sv-b"></div><div class="sv-black"></div>';
       container.appendChild(stage);
       stage._front = 'a';
     }
@@ -198,6 +211,11 @@
     text.style.textShadow = shadowCss(st, k);
     const tw = Math.max(30, Math.min(100, +st.textWidth || 100));
     text.style.maxWidth = tw + '%';
+    const box = clamp(st.textBox, 0, 100, 0) / 100;
+    if (box) {
+      text.classList.add('sv-boxed');
+      text.style.backgroundColor = rgba(st.textBoxColor, box.toFixed(2));
+    }
     const refText = slide.ref || (st.showTitle && slide.title ? slide.title : '');
     if (refText) {
       ref.textContent = refText;
@@ -244,7 +262,19 @@
     const bg = stage.querySelector('.sv-bg');
     bg.style.backgroundColor = st.bgColor;
     bg.style.backgroundImage = st.bgImage ? `url("${st.bgImage}")` : 'none';
-    stage.querySelector('.sv-dim').style.opacity = st.bgImage ? st.bgDim : 0;
+    // розмиття й насиченість — лише для фото; розмите фото трохи ширше за екран, щоб краї не світлішали
+    const k = H / 1080;
+    const blur = st.bgImage ? clamp(st.bgBlur, 0, 60, 0) * k : 0;
+    const sat = st.bgImage ? clamp(st.bgSaturate, 0, 200, 100) : 100;
+    bg.style.filter = [blur ? `blur(${blur.toFixed(1)}px)` : '', sat !== 100 ? `saturate(${sat}%)` : ''].join(' ').trim();
+    bg.style.inset = blur ? -Math.ceil(blur * 3) + 'px' : '';
+    const dim = stage.querySelector('.sv-dim');
+    dim.style.backgroundColor = st.bgDimColor || '#000';
+    dim.style.opacity = st.bgImage ? st.bgDim : 0;
+    let vig = stage.querySelector('.sv-vig');
+    if (!vig) { vig = document.createElement('div'); vig.className = 'sv-vig'; dim.after(vig); }
+    const v = clamp(st.bgVignette, 0, 100, 0) / 100;
+    vig.style.background = v ? `radial-gradient(ellipse closest-side at center, ${rgba(st.bgDimColor, 0)} 45%, ${rgba(st.bgDimColor, v.toFixed(2))} 135%)` : 'none';
     stage.querySelector('.sv-black').style.opacity = state && state.mode === 'black' ? 1 : 0;
 
     const slide = state && state.mode === 'text' ? frameOf(state.slide) : null;

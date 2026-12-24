@@ -2158,9 +2158,9 @@ function bindStyle() {
   });
   $('btnAddFont').onclick = guard(() => addCustomFonts());
   $('set-maxLines').onchange = guard(e => { data.settings.maxLines = +e.target.value; save(); if (current) loadItem(current, { sel, selEnd, planPos }); });
-  const pickBg = guard(async () => { try { const img = await api.pickImage(); if (img) { style().bgImage = img; onStyleChange(); toast('Фото встановлено'); } } catch (e) { toast('Не вдалося відкрити фото: ' + e.message, { err: true }); } });
+  const pickBg = guard(async () => { try { const img = await api.pickImage(); if (img) { style().bgImage = img; syncStyleInputs(); onStyleChange(); toast('Фото встановлено'); } } catch (e) { toast('Не вдалося відкрити фото: ' + e.message, { err: true }); } });
   $('btnBgImg').onclick = pickBg; $('btnBgImg2').onclick = pickBg;
-  $('btnBgClear').onclick = () => { style().bgImage = ''; onStyleChange(); };
+  $('btnBgClear').onclick = () => { style().bgImage = ''; syncStyleInputs(); onStyleChange(); };
   const resize = k => { const st = style(); st.fontSize = Math.max(30, Math.min(200, Math.round(st.fontSize * k))); st.bibleFontSize = Math.max(30, Math.min(200, Math.round(st.bibleFontSize * k))); syncStyleInputs(); onStyleChange(); };
   $('btnSizeUp').onclick = () => resize(1.1);
   $('btnSizeDown').onclick = () => resize(1 / 1.1);
@@ -2185,6 +2185,7 @@ function updateRangeLabel(el) {
     : f === 'off' ? (v ? v : 'немає')
     : f === 'offpct' ? (v ? v + '%' : 'немає')
     : f === 'dim' ? Math.round(v * 100) + '%'
+    : f === 'sat' ? (v === 0 ? 'ч/б' : v + '%')
     : el.step && el.step < 1 ? v.toFixed(2) : String(v);
 }
 function syncStyleInputs() {
@@ -2197,6 +2198,8 @@ function syncStyleInputs() {
   document.querySelectorAll('.seg[data-st]').forEach(seg => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', st[seg.dataset.st] === b.dataset.v)));
   const m = fontMeta(st.fontFamily), w = $('st-fontWeight');
   if (w) { w.min = m ? Math.floor(m.min / 100) * 100 : 100; w.max = m ? Math.ceil(Math.min(900, m.max) / 100) * 100 : 900; w.disabled = !!(m && m.min === m.max); }
+  for (const id of ['st-bgDim', 'st-bgDimColor', 'st-bgBlur', 'st-bgSaturate']) $(id).disabled = !st.bgImage;
+  $('bgPhotoNote').classList.toggle('hidden', !!st.bgImage);
   $('set-maxLines').value = String(data.settings.maxLines || 0);
   $('set-instant').checked = !!data.settings.instant;
 }
