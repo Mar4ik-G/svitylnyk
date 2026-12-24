@@ -1,5 +1,7 @@
 const fs = require('fs');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const shot = require('./shot.js');
+const FONT = process.platform === 'darwin' ? 'Georgia' : 'DejaVuSerif';
 module.exports = async ({ control, output, quitSafely, dataFile }) => {
   const wc = control().webContents;
   const js = c => wc.executeJavaScript(`(async () => { ${c} })()`);
@@ -38,25 +40,25 @@ module.exports = async ({ control, output, quitSafely, dataFile }) => {
   await js(`chooseFont('Marck Script')`);
   check('Для шрифту з однією товщиною повзунок вимкнено', await js(`return $('st-fontWeight').disabled && style().fontWeight === 400`));
   // власний шрифт
-  await js(`await addCustomFonts(['/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf'])`);
+  await js(`await addCustomFonts(['${process.platform === 'darwin' ? '/System/Library/Fonts/Supplemental/Georgia.ttf' : '/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf'}'])`);
   await sleep(1500);
   const cf = await js(`return data.customFonts[0] && [data.customFonts[0].name, style().fontFamily, style().fontUrl]`);
-  check('Свій шрифт (.ttf) додано і вибрано', cf && cf[0] === 'DejaVuSerif' && cf[1] === 'DejaVuSerif' && cf[2].startsWith('svmedia://'), JSON.stringify(cf));
-  check('Свій шрифт працює на телевізорі', await oj(`return [...document.fonts].some(f => f.family.replace(/"/g, '') === 'DejaVuSerif' && f.status === 'loaded')`));
+  check('Свій шрифт (.ttf) додано і вибрано', cf && cf[0] === FONT && cf[1] === FONT && cf[2].startsWith('svmedia://'), JSON.stringify(cf));
+  check('Свій шрифт працює на телевізорі', await oj(`return [...document.fonts].some(f => f.family.replace(/"/g, '') === '${FONT}' && f.status === 'loaded')`));
   // автозменшення з новим шрифтом: довгий текст влазить
-  await js(`swSample = 'long'; renderStyleWin(); chooseFont('Unbounded'); const s = style(); s.fontSize = 160; s.letterSpacing = 0; s.textWidth = 100; s.italic = false; s.uppercase = false; syncStyleInputs(); onStyleChange();`);
+  await js(`showSample('long'); chooseFont('Unbounded'); const s = style(); s.fontSize = 160; s.letterSpacing = 0; s.textWidth = 100; s.italic = false; s.uppercase = false; syncStyleInputs(); onStyleChange();`);
   await sleep(1500);
   check('Довгий текст з широким шрифтом влазить у перегляд', await js(`const st = $('swStage').querySelector('.sv-stage'); const t = st.querySelector('.sv-layer[style*="opacity: 1"] .sv-text') || st.querySelector('.sv-text'); const r = t.getBoundingClientRect(), b = $('swStage').getBoundingClientRect(); return r.bottom <= b.bottom + 1 && r.top >= b.top - 1 && r.right <= b.right + 1`));
   // перенесення старих налаштувань
   const mig = await js(`const d = { songs: [], settings: { style: { fontFamily: 'Arial', bold: false, shadow: false, outline: true } } }; normalizeData(d); return d.settings.style`).catch(e => 'ERR ' + e.message);
   check('Старі налаштування переносяться (жирний/тінь/контур)', mig && mig.fontFamily === 'Arial' && mig.fontWeight === 400 && mig.shadowStrength === 0 && mig.outlineWidth === 1, JSON.stringify(mig && [mig.fontFamily, mig.fontWeight, mig.shadowStrength, mig.outlineWidth]));
   // скріншоти
-  await js(`chooseFont('Montserrat'); Object.assign(style(), { fontWeight: 700, italic: false, uppercase: false, letterSpacing: 0, textWidth: 100, outlineWidth: 0, shadowStrength: 70, align: 'center', fontSize: 90 }); swSample = 'song'; $('fontPick')._scrolled = false; syncStyleInputs(); onStyleChange(); renderFontPick();`);
+  await js(`chooseFont('Montserrat'); Object.assign(style(), { fontWeight: 700, italic: false, uppercase: false, letterSpacing: 0, textWidth: 100, outlineWidth: 0, shadowStrength: 70, align: 'center', fontSize: 90 }); showSample('song'); $('fontPick')._scrolled = false; syncStyleInputs(); onStyleChange(); renderFontPick();`);
   await sleep(1200);
-  fs.writeFileSync('/tmp/shot-40-stylewin.png', (await control().capturePage()).toPNG());
-  await js(`[...$('swFontPresets').querySelectorAll('button')].find(b => b.textContent === 'Святковий').click(); [...$('swPresets').querySelectorAll('button')].find(b => b.textContent.includes('Тепло')).click(); swSample = 'bible'; renderStyleWin();`);
+  await shot(control(), 'shot-40-stylewin');
+  await js(`[...$('swFontPresets').querySelectorAll('button')].find(b => b.textContent === 'Святковий').click(); [...$('swPresets').querySelectorAll('button')].find(b => b.textContent.includes('Тепло')).click(); showSample('bible');`);
   await sleep(1200);
-  fs.writeFileSync('/tmp/shot-41-stylewin2.png', (await control().capturePage()).toPNG());
+  await shot(control(), 'shot-41-stylewin2');
   await js(`closeStyleWin()`);
   check('Esc/закриття працює, помилок немає', (await js('return window.__errCount || 0')) === 0);
   await js(`flushSave()`);

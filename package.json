@@ -1,16 +1,17 @@
 {
   "name": "svitylnyk",
-  "version": "2.4.1",
+  "version": "2.5.0",
   "description": "Світильник — вивід пісень і Біблії на екран",
-  "main": "main.js",
+  "main": "app/main.js",
   "author": "Svitylnyk",
   "license": "MIT",
   "productName": "Svitylnyk",
   "scripts": {
     "start": "electron .",
-    "dist:win": "./native/fetch-win.sh && electron-builder --win portable --x64",
+    "dist:win": "./native/fetch-win.sh && electron-builder --win --x64",
     "dist:mac": "./native/build.sh && electron-builder --mac zip --x64 --arm64",
-    "dist": "electron-builder"
+    "dist": "electron-builder",
+    "test": "tests/all.sh"
   },
   "devDependencies": {
     "electron": "^45.3.4",
@@ -23,17 +24,13 @@
     "productName": "Svitylnyk",
     "copyright": "Copyright © 2026 Svitylnyk",
     "files": [
-      "main.js",
-      "vbm.js",
-      "remote.js",
-      "cloud.js",
-      "speech.js",
-      "preload.js",
+      "app/**",
       "src/**",
       "bibles/**",
       "build/icon.png",
       "package.json"
     ],
+    "electronLanguages": ["uk", "en", "en-US", "ru"],
     "directories": {
       "output": "dist",
       "buildResources": "build"

@@ -1,8 +1,9 @@
 const fs = require('fs');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const snap = require('./shot.js');
 module.exports = async ({ control, quitSafely }) => {
   const js = c => control().webContents.executeJavaScript(`(async () => { ${c} })()`);
-  const shot = async n => { await sleep(1100); fs.writeFileSync(`/tmp/shot-${n}.png`, (await control().capturePage()).toPNG()); };
+  const shot = async n => { await sleep(1100); await snap(control(), `shot-${n}`); };
   await shot('0-help');
   await js(`closeHelp();
     for (const t of ['Велика благодать', 'Господь — мій Пастир', 'Дух Святий', 'Свят, свят, свят']) data.songs.push({ id: uid(), title: t, author: 'Хвала', text: 'Куплет 1:\\nРядок\\n\\nПриспів:\\nАлилуя', created: Date.now() });

@@ -1,7 +1,9 @@
 const fs = require('fs'), path = require('path');
 const { globalShortcut } = require('electron');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const D = '/home/claude/prestest/';
+const D = (process.env.SV_FIXTURES || '/home/claude') + '/prestest/';
+const PRES = process.platform === 'linux' ? 'pptx' : 'pdf';   // на Mac не чіпаємо Keynote й PowerPoint
+const shot = require('./shot.js');
 module.exports = async ({ control, output, quitSafely, dataFile }) => {
   const wc = control().webContents;
   const js = c => wc.executeJavaScript(`(async () => { ${c} })()`);
@@ -14,7 +16,7 @@ module.exports = async ({ control, output, quitSafely, dataFile }) => {
   await js(`closeHelp(); $('helpModal').classList.add('hidden');`);
   check('Порожня вкладка з підказкою', await js(`setTab('pres'); return $('presList').innerText.includes('PowerPoint') && $('presList').innerText.includes('Claude')`));
   const t0 = Date.now();
-  await js(`await importPresentations(['${D}Проповідь.pptx'])`);
+  await js(`await importPresentations(['${D}Проповідь.${PRES}'])`);
   const p1 = await js(`return data.presentations[0] && { name: data.presentations[0].name, n: data.presentations[0].pages.length, w: data.presentations[0].pages[0].w, h: data.presentations[0].pages[0].h }`);
   check('PowerPoint (.pptx) перетворено на слайди', p1 && p1.n === 6 && p1.name === 'Проповідь', JSON.stringify(p1) + ` за ${((Date.now() - t0) / 1000).toFixed(1)} с`);
   check('Якість слайда 2560×1440', p1 && p1.w === 2560 && p1.h === 1440);
@@ -75,8 +77,8 @@ module.exports = async ({ control, output, quitSafely, dataFile }) => {
   // скріншот
   await js(`setTab('pres'); goLive(2, 2); $('toast').classList.add('hidden');`); await sleep(1500);
   await js(`$('toast').classList.add('hidden')`);
-  fs.writeFileSync('/tmp/shot-33-pres.png', (await control().capturePage()).toPNG());
-  fs.writeFileSync('/tmp/shot-33b-tv.png', (await output().capturePage()).toPNG());
+  await shot(control(), 'shot-33-pres');
+  await shot(output(), 'shot-33b-tv');
   // непідтримуваний файл
   const bad = await js(`return await api.presToPdf('${D}nothing.txt')`);
   check('Непідтримуваний файл — зрозуміла помилка', !bad.ok && /не підтримується/.test(bad.error), bad.error);

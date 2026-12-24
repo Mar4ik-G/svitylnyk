@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob: svmedia:; media-src svmedia:; style-src 'self' 'unsafe-inline'; font-src 'self' data: svmedia:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' svmedia:; img-src 'self' data: blob: svmedia:; media-src svmedia:; style-src 'self' 'unsafe-inline'; font-src 'self' data: svmedia:">
 <title>Світильник</title>
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="screenfonts.css">
@@ -590,8 +590,6 @@
 <script src="biblesearch.js"></script>
 <script src="speechref.js"></script>
 <script src="presorder.js"></script>
-<script src="invites.js"></script>
-<script src="listen.js"></script>
-<script src="control.js"></script>
+<script type="module" src="control/main.js"></script>
 </body>
 </html>

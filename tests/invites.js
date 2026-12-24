@@ -32,7 +32,7 @@ module.exports = async ({ app, control }) => {
     check('Посилання в буфері обміну', await until(() => js(`return (await api.readClipboard()) === data.invites[0].link`)));
     check('Ім’я не стає HTML', await js(`return !$('inviteBox').querySelector('b')`));
 
-    const w = new BrowserWindow({ width: 1000, height: 900, show: false, webPreferences: { partition: 'preacher', offscreen: true } });
+    const w = new BrowserWindow({ width: 1000, height: 900, show: false, webPreferences: { backgroundThrottling: false, partition: 'preacher', offscreen: true } });
     w.webContents.on('console-message', e => console.log('PAGE', e.message));
     await w.loadURL(link); const pg = run(w.webContents);
     check('Сторінка проповідника відкрилась', await until(() => pg(`return !document.getElementById('start').classList.contains('hidden')`)));
@@ -75,7 +75,7 @@ module.exports = async ({ app, control }) => {
     await js(`await pollInvites(); $('inviteBox').querySelector('[data-a=take]').click()`);
     check('Нова версія прийнята, стара лишилась', await until(() => js(`return data.invites[0].gotRev === 2 && !invBusy && data.presentations.length === 2 && data.presentations[0].pages.length === 2 && data.presentations[0].name.endsWith('Нова назва') && data.presentations[1].name.endsWith('(попередня версія)')`), 30000));
 
-    const w2 = new BrowserWindow({ show: false, webPreferences: { partition: 'other', offscreen: true } }); await w2.loadURL(link); const p2 = run(w2.webContents);
+    const w2 = new BrowserWindow({ show: false, webPreferences: { backgroundThrottling: false, partition: 'other', offscreen: true } }); await w2.loadURL(link); const p2 = run(w2.webContents);
     check('На іншому пристрої відкривається надіслане', await until(() => p2(`return document.getElementById('name').value === 'Нова назва' && document.querySelectorAll('#list li').length === 4`)));
     const id = link.split('#')[1], f = (u, o) => fetch(URL0 + '/api' + u, o).then(r => r.status);
     check('Без ключа не створити й не видалити', await f('/invites', { method: 'POST', body: '{}' }) === 403 && await f('/i/' + id, { method: 'DELETE' }) === 403);

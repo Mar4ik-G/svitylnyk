@@ -2,7 +2,7 @@
 name: windows-listen
 on:
   push:
-    paths: ['speech.js', 'main.js', 'preload.js', 'package.json', 'src/listen.js', 'src/tapworklet.js', 'native/**', 'tests/listen-web.js', '.github/workflows/windows-listen.yml']
+    paths: ['app/**', 'package.json', 'src/control/listen.js', 'src/control/testing.js', 'src/tapworklet.js', 'src/workers/**', 'native/**', 'tests/listen-web.js', 'tests/heard.js', '.github/workflows/windows-listen.yml']
   workflow_dispatch:
 permissions:
   contents: read

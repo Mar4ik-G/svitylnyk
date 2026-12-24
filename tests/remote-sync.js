@@ -3,6 +3,7 @@
 const fs = require('fs');
 const { BrowserWindow } = require('electron');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const shot = require('./shot.js');
 module.exports = async ({ control, quitSafely }) => {
   const js = c => control().webContents.executeJavaScript(`(async () => { ${c} })()`);
   const res = []; const check = (n, ok, i = '') => { res.push(!!ok); console.log(`${ok ? '✅' : '❌'} ${n}${i !== '' ? ' — ' + i : ''}`); };
@@ -14,7 +15,7 @@ module.exports = async ({ control, quitSafely }) => {
     data = normalizeData(data); data.settings.remoteEnabled = true; await applyRemote();
     setTab('pres'); await loadItem({ type: 'pres', id: 'ptest' }); goLive(10, 10);`);
   const port = await js(`return remoteInfoCache.port`), pin = await js(`return data.settings.remotePin`);
-  const ph = new BrowserWindow({ width: 430, height: 930, show: true, webPreferences: { partition: 'phone-sync' } });
+  const ph = new BrowserWindow({ width: 430, height: 930, show: true, webPreferences: { backgroundThrottling: false, partition: 'phone-sync' } });
   ph.webContents.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1');
   await ph.loadURL(`http://127.0.0.1:${port}/?k=${pin}`); await sleep(1500);
   const tj = c => ph.webContents.executeJavaScript(`(async () => { ${c} })()`);
@@ -51,7 +52,7 @@ module.exports = async ({ control, quitSafely }) => {
   await js(`data.media.reverse(); save(); pushRemote();`);
   const r2 = await js(`return remoteState().mediaRev`);
   check('Порядок медіа має свою «версію» для телефона', r0 !== r1 && r1 !== r2);
-  fs.writeFileSync('/tmp/sync-phone.png', (await ph.capturePage()).toPNG());
+  await shot(ph, 'sync-phone');
   check('Помилок немає', (await js('return window.__errCount||0')) === 0, await js('return window.__errCount||0'));
   console.log(res.every(Boolean) ? 'RSYNC PASS' : 'RSYNC FAIL');
   ph.destroy();

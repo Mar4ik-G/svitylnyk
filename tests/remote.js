@@ -1,6 +1,7 @@
 const fs = require('fs'), http = require('http');
 const { BrowserWindow } = require('electron');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const shot = require('./shot.js');
 module.exports = async ({ control, output, quitSafely }) => {
   const wc = control().webContents;
   const js = c => wc.executeJavaScript(`(async () => { ${c} })()`);
@@ -107,42 +108,42 @@ module.exports = async ({ control, output, quitSafely }) => {
   check('Телефон нічого не змінив у бібліотеці', await js(`return data.songs.length`) === (await js(`return data.songs.length`)));
 
   // скріншоти телефона
-  const phone = new BrowserWindow({ width: 390, height: 844, show: true, webPreferences: { partition: 'phone-test' } });
+  const phone = new BrowserWindow({ width: 390, height: 844, show: true, webPreferences: { backgroundThrottling: false, partition: 'phone-test' } });
   phone.webContents.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1');
   await phone.loadURL(`http://127.0.0.1:${port}/`);
   const pj = c => phone.webContents.executeJavaScript(`(async () => { ${c} })()`);
-  fs.writeFileSync('/tmp/phone-0-login.png', (await phone.capturePage()).toPNG());
+  await shot(phone, 'phone-0-login');
   await phone.loadURL(`http://127.0.0.1:${port}/?k=${pin}`);
   await sleep(1800);
   await phone.webContents.executeJavaScript(`(() => { const b = document.querySelector('[data-mode="full"]'); if (b) b.click(); })()`); await sleep(300);   // 2.4: перший запуск — вибір режиму
   await apiP({ cmd: 'show', item: { type: 'song', id }, a: 1 }); await sleep(1500);
-  fs.writeFileSync('/tmp/phone-1-now.png', (await phone.capturePage()).toPNG());
+  await shot(phone, 'phone-1-now');
   check('Телефон: прев’ю й слайди пісні', await pj(`return !!document.querySelector('#screenIn .sv-text') && document.querySelectorAll('.sl').length === 2 && document.querySelector('.sl.live') !== null`));
   // натискання на телефоні
   await pj(`document.querySelector('#bPrev').click()`); await sleep(600);
   check('Телефон: кнопка «Назад» працює', await js(`return live.index === 0`));
   await pj(`document.querySelector('[data-tab="songs"]').click()`); await sleep(900);
-  fs.writeFileSync('/tmp/phone-2-songs.png', (await phone.capturePage()).toPNG());
+  await shot(phone, 'phone-2-songs');
   check('Телефон: вкладка пісень (закріплені + усі)', await pj(`return document.querySelectorAll('[data-song]').length >= 3 && document.body.innerText.toLowerCase().includes('закріплені')`));
   await pj(`document.querySelector('[data-song]').click()`); await sleep(800);
   await pj(`document.querySelectorAll('.sl')[1].click()`); await sleep(800);
   check('Телефон: відкрити пісню й натиснути слайд', await js(`return live.index === 1 && live.item.type === 'song'`));
   await pj(`document.querySelector('[data-tab="bible"]').click()`); await sleep(400);
   await pj(`const i = document.querySelector('#refQ'); i.value = 'Пс 23:1-3'; document.querySelector('#refGo').click();`); await sleep(1200);
-  fs.writeFileSync('/tmp/phone-3-bible.png', (await phone.capturePage()).toPNG());
+  await shot(phone, 'phone-3-bible');
   check('Телефон: Біблія — розділ з підсвіченими віршами', await pj(`return document.querySelectorAll('.sl.sel').length === 3 && !!document.querySelector('#bShowSel')`));
   await pj(`document.querySelector('#bShowSel').click()`); await sleep(900);
   check('Телефон: «Показати вірші 1–3»', await js(`return live.item.type === 'bible' && live.index === 0 && live.end === 2`));
   await pj(`document.querySelector('[data-tab="more"]').click()`); await sleep(500);
-  fs.writeFileSync('/tmp/phone-4-more.png', (await phone.capturePage()).toPNG());
+  await shot(phone, 'phone-4-more');
   await pj(`document.querySelector('[data-tab="now"]').click()`); await sleep(500);
   await pj(`document.querySelector('#btnMini').click()`); await sleep(700);
-  fs.writeFileSync('/tmp/phone-5-big.png', (await phone.capturePage()).toPNG());
+  await shot(phone, 'phone-5-big');
   check('Телефон: помилок у сторінці немає', await pj(`return !window.__phoneErr`));
   phone.destroy();
   // скріншот налаштувань у пульті
   await js(`$('styleDrawer').classList.remove('hidden'); $('remoteBox').scrollIntoView({ block: 'start' });`); await sleep(800);
-  fs.writeFileSync('/tmp/phone-pult-settings.png', (await control().capturePage()).toPNG());
+  await shot(control(), 'phone-pult-settings');
   // новий код — старий вхід більше не діє
   await js(`$('remoteNewPin').click()`); await sleep(500);
   const after = await req('POST', '/api', { cmd: 'state' });

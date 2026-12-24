@@ -1,5 +1,6 @@
 const fs = require('fs');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const shot = require('./shot.js');
 module.exports = async ({ control, quitSafely, dataFile }) => {
   const wc = control().webContents;
   const js = c => wc.executeJavaScript(`(async () => { ${c} })()`);
@@ -47,7 +48,7 @@ module.exports = async ({ control, quitSafely, dataFile }) => {
   // скріншот: 5 закріплених
   await js(`for (const t of ['Ти гідний', 'Осанна']) togglePin(data.songs.find(s => s.title === t).id, true); await loadItem({ type: 'song', id: data.pins[0] }); $('songSearch').value=''; renderSongList();`);
   await sleep(1200); await js(`$('toast').classList.add('hidden')`);
-  fs.writeFileSync('/tmp/shot-32-pins.png', (await control().capturePage()).toPNG());
+  await shot(control(), 'shot-32-pins');
   check('Помилок немає', (await js('return window.__errCount||0')) === 0);
   console.log(res.every(Boolean) ? 'PINS PASS' : 'PINS FAIL');
   await quitSafely();

@@ -4,7 +4,7 @@ module.exports = async ({ control, quitSafely, output }) => {
   const js = c => control().webContents.executeJavaScript(`(async () => { ${c} })()`);
   const results = [];
   const check = (name, ok, info = '') => { results.push(ok); console.log(`${ok ? '✅' : '❌'} ${name}${info ? ' — ' + info : ''}`); };
-  const b64 = f => fs.readFileSync('/home/claude/vbmtest/' + f).toString('base64');
+  const b64 = f => fs.readFileSync((process.env.SV_FIXTURES || '/home/claude') + '/vbmtest/' + f).toString('base64');
   // автоматично натискати головну кнопку в діалогах
   await js(`closeHelp(); window.__auto = setInterval(() => { if (!$('askModal').classList.contains('hidden')) { const b = $('askButtons').querySelector('.primary') || $('askButtons').lastChild; b.click(); } }, 50);`);
   const imp = f => js(`const r = await api.parseSongbook('${f}', Uint8Array.from(atob('${b64(f)}'), c => c.charCodeAt(0))); await importSongbooks([r]); return r.error || 'ok';`);

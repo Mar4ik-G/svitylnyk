@@ -1,7 +1,8 @@
 // Місця з Біблії між слайдами презентації + сховані слайди
 const fs = require('fs');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const D = '/home/claude/prestest/';
+const D = (process.env.SV_FIXTURES || '/home/claude') + '/prestest/';
+const shot = require('./shot.js');
 module.exports = async ({ control, output, quitSafely, dataFile }) => {
   const wc = control().webContents;
   const js = c => wc.executeJavaScript(`(async () => { ${c} })()`);
@@ -28,7 +29,7 @@ module.exports = async ({ control, output, quitSafely, dataFile }) => {
   check('Видно, що буде 3 слайди', await js(`return $('bpSel').innerText.includes('3 слайди')`), await js(`return $('bpSel').innerText.replace(/\\n/g,' ')`));
   check('Перегляд показує текст вірша', await js(`return $('bpPreview').innerText.length > 20`));
   await js(`$('toast').classList.add('hidden')`); await sleep(300);
-  fs.writeFileSync('/tmp/shot-60-bpick.png', (await control().capturePage()).toPNG());
+  await shot(control(), 'shot-60-bpick');
   await js(`$('bpOk').click()`); await sleep(600);
   const L1 = await js(`return slides.map(s => s.insId ? 'B' + s.verse : 'P' + (s.page + 1)).join(' ')`);
   check('Вставлено 3 вірші після слайда 2', L1.startsWith('P1 P2 B28 B29 B30 P3'), L1);
@@ -52,7 +53,7 @@ module.exports = async ({ control, output, quitSafely, dataFile }) => {
   check('Сховані позначені на картці', await js(`return $('slides').querySelectorAll('.slide.skipped').length === 2`));
   check('У заголовку: «2 сховані»', await js(`return $('itemTitle').innerText.includes('2 сховані')`));
   await js(`$('toast').classList.add('hidden'); sel = selEnd = slides.findIndex(s => s.insId && s.verse === 28); renderSlides(); renderMonitors();`); await sleep(400);
-  fs.writeFileSync('/tmp/shot-61-pres.png', (await control().capturePage()).toPNG());
+  await shot(control(), 'shot-61-pres');
 
   // 4) показ: Далі проходить по порядку й пропускає сховані
   await js(`goLive(0, 0)`); await sleep(400);

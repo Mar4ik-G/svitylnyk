@@ -1,9 +1,11 @@
+// Міст між вікнами й головним процесом: вікна бачать лише ці функції (window.api). Обробники — у channels.js.
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {
   loadData: () => ipcRenderer.invoke('data:load'),
-  saveData: obj => ipcRenderer.invoke('data:save', obj),
-  saveDataSync: obj => ipcRenderer.sendSync('data:saveSync', obj),
+  // data — готовий JSON-рядок: передати рядок у багато разів дешевше, ніж об'єкт
+  saveData: (data, songs) => ipcRenderer.invoke('data:save', data, songs),
+  saveDataSync: (data, songs) => ipcRenderer.sendSync('data:saveSync', data, songs),
   listBackups: () => ipcRenderer.invoke('data:backups'),
   restoreBackup: name => ipcRenderer.invoke('data:restoreBackup', name),
   openDataFolder: () => ipcRenderer.invoke('data:openFolder'),
@@ -14,14 +16,14 @@ contextBridge.exposeInMainWorld('api', {
   setSession: s => ipcRenderer.send('session:set', s),
   getSession: () => ipcRenderer.invoke('session:get'),
   bibleList: () => ipcRenderer.invoke('bible:list'),
-  bibleLoad: id => ipcRenderer.invoke('bible:load', id),
   bibleImport: () => ipcRenderer.invoke('bible:import'),
   importUrl: url => ipcRenderer.invoke('import:url', url),
   pickSongbooks: () => ipcRenderer.invoke('songbook:pick'),
   parseSongbook: (name, bytes) => ipcRenderer.invoke('songbook:parse', name, bytes),
   exportLibrary: json => ipcRenderer.invoke('file:exportLibrary', json),
   importLibrary: () => ipcRenderer.invoke('file:importLibrary'),
-  pickImage: () => ipcRenderer.invoke('file:pickImage'),
+  pickBackground: () => ipcRenderer.invoke('background:pick'),
+  saveBackground: (bytes, ext) => ipcRenderer.invoke('background:save', bytes, ext),
   live: state => ipcRenderer.send('live', state),
   pickMedia: () => ipcRenderer.invoke('media:pick'),
   pickMusic: () => ipcRenderer.invoke('music:pick'),

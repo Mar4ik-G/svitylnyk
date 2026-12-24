@@ -245,6 +245,24 @@
     }
   }
 
+  // фон, затемнення й віньєтка — лише коли змінився вигляд, а не на кожен слайд
+  function paintBackground(stage, st, H) {
+    const bg = stage.querySelector('.sv-bg');
+    bg.style.backgroundColor = st.bgColor;
+    bg.style.backgroundImage = st.bgImage ? `url("${st.bgImage}")` : 'none';
+    // розмиття й насиченість — лише для фото; розмите фото трохи ширше за екран, щоб краї не світлішали
+    const k = H / 1080;
+    const blur = st.bgImage ? clamp(st.bgBlur, 0, 60, 0) * k : 0;
+    const sat = st.bgImage ? clamp(st.bgSaturate, 0, 200, 100) : 100;
+    bg.style.filter = [blur ? `blur(${blur.toFixed(1)}px)` : '', sat !== 100 ? `saturate(${sat}%)` : ''].join(' ').trim();
+    bg.style.inset = blur ? -Math.ceil(blur * 3) + 'px' : '';
+    const dim = stage.querySelector('.sv-dim');
+    dim.style.backgroundColor = st.bgDimColor || '#000';
+    dim.style.opacity = st.bgImage ? st.bgDim : 0;
+    const v = clamp(st.bgVignette, 0, 100, 0) / 100;
+    stage.querySelector('.sv-vig').style.background = v ? `radial-gradient(ellipse closest-side at center, ${rgba(st.bgDimColor, 0)} 45%, ${rgba(st.bgDimColor, v.toFixed(2))} 135%)` : 'none';
+  }
+
   // state: { mode: 'text' | 'clear' | 'black', slide: {text, ref, kind, title}, style }
   function render(container, state, opts = {}) {
     const W = opts.width || container.clientWidth || 1920;
@@ -259,28 +277,13 @@
       stage.style.transformOrigin = '0 0';
       opts.scaleTo.style.height = H * s + 'px';
     }
-    const bg = stage.querySelector('.sv-bg');
-    bg.style.backgroundColor = st.bgColor;
-    bg.style.backgroundImage = st.bgImage ? `url("${st.bgImage}")` : 'none';
-    // розмиття й насиченість — лише для фото; розмите фото трохи ширше за екран, щоб краї не світлішали
-    const k = H / 1080;
-    const blur = st.bgImage ? clamp(st.bgBlur, 0, 60, 0) * k : 0;
-    const sat = st.bgImage ? clamp(st.bgSaturate, 0, 200, 100) : 100;
-    bg.style.filter = [blur ? `blur(${blur.toFixed(1)}px)` : '', sat !== 100 ? `saturate(${sat}%)` : ''].join(' ').trim();
-    bg.style.inset = blur ? -Math.ceil(blur * 3) + 'px' : '';
-    const dim = stage.querySelector('.sv-dim');
-    dim.style.backgroundColor = st.bgDimColor || '#000';
-    dim.style.opacity = st.bgImage ? st.bgDim : 0;
-    let vig = stage.querySelector('.sv-vig');
-    if (!vig) { vig = document.createElement('div'); vig.className = 'sv-vig'; dim.after(vig); }
-    const v = clamp(st.bgVignette, 0, 100, 0) / 100;
-    vig.style.background = v ? `radial-gradient(ellipse closest-side at center, ${rgba(st.bgDimColor, 0)} 45%, ${rgba(st.bgDimColor, v.toFixed(2))} 135%)` : 'none';
+    const styleKey = JSON.stringify(st) + W + 'x' + H;
+    if (stage._bgKey !== styleKey) { stage._bgKey = styleKey; paintBackground(stage, st, H); }
     stage.querySelector('.sv-black').style.opacity = state && state.mode === 'black' ? 1 : 0;
 
     const slide = state && state.mode === 'text' ? frameOf(state.slide) : null;
     const key = slide ? JSON.stringify([slide.text, slide.ref, slide.title, slide.media && [slide.media.kind, slide.media.url, slide.media.thumb], slide.countdownTime, slide.countdownTitle, slide.countdownMsg]) : '';
     const tkey = slide && slide.media ? JSON.stringify([slide.media.rot, slide.media.zoom, slide.media.px, slide.media.py, slide.media.fit, slide.media.w, slide.media.h]) : '';
-    const styleKey = JSON.stringify(st) + W + 'x' + H;
     if (stage._key === key && stage._styleKey === styleKey) {
       // змінився лише поворот/масштаб/зсув — пересунути наявне зображення без перемальовування
       if (stage._tkey !== tkey) {

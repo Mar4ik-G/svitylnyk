@@ -48,7 +48,7 @@ function syncVideo() {
   else if (wasPlaying) { wasPlaying = false; play(); }
 }
 
-window.api.onRender(s => { state = s; draw(true); syncVideo(); });
+window.api.onRender(s => { state = s; draw(true); syncVideo(); tick(); });
 window.api.onVideoCmd(c => {
   if (!video || !c) return;
   switch (c.cmd) {
@@ -68,8 +68,14 @@ window.api.onVideoCmd(c => {
   }
   report(true);
 });
-// відлік і слайд-шоу оновлюються самі, навіть якщо пульт зайнятий
-setInterval(() => { if (state.slide && (state.slide.countdown || state.slide.loop)) draw(true); }, 250);
+// відлік і слайд-шоу оновлюються самі, навіть якщо пульт зайнятий; решту часу таймера немає — екран не витрачає нічого
+let ticking = null;
+function tick() {
+  const moving = !!(state.slide && (state.slide.countdown || state.slide.loop));
+  if (moving === !!ticking) return;
+  clearInterval(ticking);
+  ticking = moving ? setInterval(() => draw(true), 250) : null;
+}
 addEventListener('resize', () => { draw(false); const m = videoMedia(state); if (video && m) SV.placeMedia(video, m, innerWidth, innerHeight); });
 // керування клавішами навіть коли фокус на вікні ефіру
 addEventListener('keydown', e => { window.api.sendKey({ key: e.key, code: e.code }); e.preventDefault(); });

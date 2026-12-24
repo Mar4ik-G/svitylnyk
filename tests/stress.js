@@ -77,7 +77,7 @@ module.exports = async ({ app, dataFile, quitSafely, control, output, getLastSta
     check('Новий переклад: Ів 3:16', await js(`return await goToRef('Ів 3:16')`));
     check('Новий переклад: Старий Заповіт відхиляється з поясненням', !(await js(`return await goToRef('Бут 1:1')`)));
     await js(`data.settings.bibleId = bibleList.find(b => b.id.includes('kulish')).id;`);
-    check('Куліш: Пс 23:1', await js(`await goToRef('Пс 23:1'); return slides[0].text.includes('пастирь')`));
+    check('Куліш: Пс 23:1', await js(`await goToRef('Пс 23:1'); return slides[0].text.includes('пастир мій, не матиму недостатку')`));
     await js(`data.settings.bibleId = bibleList.find(b => b.id.includes('ohienko')).id; data.songs = data.songs.filter(s => s.title !== 'Довге');`);
     // план
     await js(`await loadItem({ type: 'song', id: data.songs[0].id }); await addToPlan(); await goToRef('Пс 23:1'); await addToPlan(); await openPlanItem(0); await openPlanItem(1);`);

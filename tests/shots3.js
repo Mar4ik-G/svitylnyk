@@ -1,8 +1,9 @@
 const fs = require('fs');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const snap = require('./shot.js');
 module.exports = async ({ control, quitSafely }) => {
   const js = c => control().webContents.executeJavaScript(`(async () => { ${c} })()`);
-  const shot = async n => { await sleep(1000); fs.writeFileSync(`/tmp/shot-${n}.png`, (await control().capturePage()).toPNG()); };
+  const shot = async n => { await sleep(1000); await snap(control(), `shot-${n}`); };
   await js(`closeHelp(); const sid = data.songs[0].id;
     setTab('bible'); await goToRef('Пс 23:1'); showTarget(); await goToRef('Ів 3:16'); showTarget();
     $('freeText').value = 'Сьогодні о 18:00 — молодіжне зібрання'; await showFreeText();

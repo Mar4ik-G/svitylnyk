@@ -2,6 +2,8 @@
 const fs = require('fs');
 const path = require('path');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const FX = process.env.SV_FIXTURES || '/home/claude';
+const shot = require('./shot.js');
 module.exports = async ({ control, output, quitSafely, app, dataFile }) => {
   const js = c => control().webContents.executeJavaScript(`(async () => { ${c} })()`);
   const res = []; const check = (n, ok, i = '') => { res.push(!!ok); console.log(`${ok ? '✅' : '❌'} ${n}${i !== '' ? ' — ' + i : ''}`); };
@@ -9,7 +11,7 @@ module.exports = async ({ control, output, quitSafely, app, dataFile }) => {
   await js(`closeHelp(); window.__auto = setInterval(() => { if (!$('askModal').classList.contains('hidden')) { const b = $('askButtons').querySelector('.primary') || $('askButtons').lastChild; b.click(); } }, 80);`);
 
   // ---------- МУЗИКА ----------
-  const files = fs.readdirSync('/tmp/mus').map(f => path.join('/tmp/mus', f)).concat(['/home/claude/mediatest/photo1.jpg']);
+  const files = fs.readdirSync(FX + '/mus').map(f => path.join(FX, 'mus', f)).concat([FX + '/mediatest/photo1.jpg']);
   await js(`await addMediaResults(await api.addMediaPaths(${JSON.stringify(files)}));`);
   check('MP3 потрапили в «Музику», фото — у «Медіа»', await js(`return data.music.length === 3 && data.media.length === 1 && data.media[0].kind === 'image'`));
   check('Відкрилась вкладка «Музика»', await js(`return $('pane-music').classList.contains('active')`));
@@ -48,13 +50,14 @@ module.exports = async ({ control, output, quitSafely, app, dataFile }) => {
   await js(`document.activeElement.blur(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', code: 'KeyM', bubbles: true }))`);
   check('Клавіша M — грати/пауза', await waitFor(() => js(`return musicPlaying()`), 2500));
   // відео зі звуком → пауза музики
-  await js(`await addMediaResults(await api.addMediaPaths(['/home/claude/mediatest/video.mp4'])); setTab('media'); await loadItem({ type: 'media' }, { sel: 1 }); goLive(1, 1);`);
+  await js(`await addMediaResults(await api.addMediaPaths(['${FX}/mediatest/video.mp4'])); setTab('media'); await loadItem({ type: 'media' }, { sel: 1 }); goLive(1, 1);`);
   check('Відео на екрані — музика сама стала на паузу', await waitFor(() => js(`return music.el.paused && music.ducked`), 7000));
   check('У шапці видно «пауза через відео»', await js(`return $('musicMini').innerText.includes('через відео')`));
   await js(`toggleHidden(); stopSpecial && 0;`);
   // перетягування порядку
+  const third = await js(`return data.music[2].name`);
   await js(`setTab('music'); const lis = $('musicList').querySelectorAll('li'); const dt = new DataTransfer(); dt.setData('text/x-music', '2'); lis[0].dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));`);
-  check('Порядок змінюється перетягуванням', await js(`return data.music[0].name.startsWith('Фортепіано') || data.music[0].name.startsWith('Тиха')`), await js(`return data.music.map(t => t.name).join(' | ')`));
+  check('Порядок змінюється перетягуванням', await js(`return data.music[0].name === ${JSON.stringify(third)}`), await js(`return data.music.map(t => t.name).join(' | ')`));
   // телефон
   const rs = await js(`return remoteState().music`);
   check('Стан музики є для телефона', rs && rs.n === 3 && 'playing' in rs, JSON.stringify(rs));
@@ -68,7 +71,7 @@ module.exports = async ({ control, output, quitSafely, app, dataFile }) => {
   check('Список виходів звуку є', await js(`return $('musicSink').options.length >= 1 && $('musicSink').options[0].value === ''`));
   // скріншот вкладки
   await js(`setTab('music'); await musicPlay(data.music[1].id, 0); await new Promise(r => setTimeout(r, 1500)); $('toast').classList.add('hidden')`);
-  fs.writeFileSync('/tmp/shot-50-music.png', (await control().capturePage()).toPNG());
+  await shot(control(), 'shot-50-music');
   // видалення поточної
   await js(`const t = musicTrack(); await deleteMusic(t);`); await sleep(400);
   check('Видалення того, що грає, — зупиняє й прибирає', await js(`return data.music.length === 2 && !music.id && $('musicMini').classList.contains('hidden')`));
@@ -109,7 +112,7 @@ module.exports = async ({ control, output, quitSafely, app, dataFile }) => {
   const m1 = await js(`return computeStats(30)`), all = await js(`return computeStats(0)`);
   check('Фільтр «Місяць» / «Весь час»', m1.days < all.days && all.songs.some(o => o.title === 'Як олень прагне'), `${m1.days} / ${all.days} днів`);
   await sleep(300);
-  fs.writeFileSync('/tmp/shot-51-stats.png', (await control().capturePage()).toPNG());
+  await shot(control(), 'shot-51-stats');
   // клік по місцю відкриває Біблію з виділеними віршами
   await js(`$('statsBody').querySelector('[data-place]').click()`); await sleep(700);
   check('Клік по місцю → Біблія, вірші виділено', await js(`return $('statsModal').classList.contains('hidden') && current.type === 'bible' && current.book === 42 && current.ch === 3 && sel === 15 && selEnd === 17`), await js(`return JSON.stringify([current.book, current.ch, sel, selEnd])`));

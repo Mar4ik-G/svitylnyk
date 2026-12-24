@@ -1,9 +1,10 @@
 const fs = require('fs');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const snap = require('./shot.js');
 module.exports = async ({ control, quitSafely }) => {
   const js = c => control().webContents.executeJavaScript(`(async () => { ${c} })()`);
-  const shot = async n => { await sleep(1000); fs.writeFileSync(`/tmp/shot-${n}.png`, (await control().capturePage()).toPNG()); };
-  const b64 = f => fs.readFileSync('/home/claude/vbmtest/' + f).toString('base64');
+  const shot = async n => { await sleep(1000); await snap(control(), `shot-${n}`); };
+  const b64 = f => fs.readFileSync((process.env.SV_FIXTURES || '/home/claude') + '/vbmtest/' + f).toString('base64');
   await js(`closeHelp();
     const r = await api.parseSongbook('pv.vbm', Uint8Array.from(atob('${b64('pv.vbm')}'), c => c.charCodeAt(0)));
     for (let i = 0; i < 40; i++) r.book.songs.push({ title: ['Благословен Господь', 'Вірю в Тебе', 'Господь — моя сила', 'Дякую Тобі', 'Ісус — Цар', 'Славлю Тебе', 'Ти добрий', 'Хвалить, хвалить'][i % 8] + (i >= 8 ? ' ' + (i + 1) : ''), author: '', parts: [{ kind: 'Куплет', text: 'Рядок\\nрядок' }] });

@@ -1,6 +1,6 @@
 const fs = require('fs');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const D = '/home/claude/mediatest/';
+const D = (process.env.SV_FIXTURES || '/home/claude') + '/mediatest/';
 module.exports = async ({ control, output, quitSafely, dataFile }) => {
   const wc = control().webContents;
   const js = c => wc.executeJavaScript(`(async () => { ${c} })()`);
@@ -10,6 +10,8 @@ module.exports = async ({ control, output, quitSafely, dataFile }) => {
   const waitFor = async (fn, ms = 6000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await fn()) return true; } catch {} await sleep(120); } return false; };
   const outImg = `const l = [...document.querySelectorAll('#out .sv-layer')].find(x => getComputedStyle(x).opacity === '1'); const i = l && l.querySelector('.sv-img');`;
 
+  // вікно екрана — тих самих пропорцій, що й дисплей (на телевізорі воно на весь екран)
+  if (!output().isFullScreen()) { const r = await js(`return outRes.width / outRes.height`); output().setContentSize(960, Math.round(960 / r)); await sleep(300); }
   await js(`closeHelp(); await addMediaResults(await api.addMediaPaths(['${D}vertical.jpg', '${D}photo1.jpg', '${D}vertical.mp4']));
     setTab('media'); await loadItem({ type: 'media' }, { sel: 0 }); showTarget();`);
   await waitFor(() => oj(`${outImg} return i && i.complete && i.naturalWidth > 0`));
@@ -24,7 +26,7 @@ module.exports = async ({ control, output, quitSafely, dataFile }) => {
   await js(`photoAction('live', 'zin')`); await sleep(300);
   const r2 = await oj(`${outImg} return Math.round(i.getBoundingClientRect().height)`);
   check('Збільшення ×1.15', Math.abs(r2 - r0[1] * 1.15) <= 2, `${r0[1]} → ${r2}`);
-  await js(`photoAction('live', 'fill')`); await sleep(300);
+  await js(`photoAction('live', 'fill')`); await waitFor(() => oj(`${outImg} return Math.abs(i.getBoundingClientRect().width - innerWidth) <= 1`), 3000);
   const r3 = await oj(`${outImg} const r = i.getBoundingClientRect(); return [Math.round(r.width), innerWidth]`);
   check('«Заповнити екран» — фото на всю ширину', Math.abs(r3[0] - r3[1]) <= 1, JSON.stringify(r3));
   // перетягування мишкою по віконцю «На екрані»

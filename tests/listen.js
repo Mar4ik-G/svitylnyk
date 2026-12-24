@@ -17,10 +17,10 @@ module.exports = async ({ control, quitSafely }) => {
   check('Сам вибрав пульт, а не мікрофон', await js(`return $('lsDevice').value`) === 'desk');
   await js(`$('lsChannel').value = '15'; $('lsChannel').onchange();`);
   const LIVE = `return JSON.stringify([live.key, live.index, live.end, live.slide && live.slide.text, hidden, black])`, before = await js(LIVE);
-  await js(`window.__human = []; for (const t of ['click', 'keydown']) document.addEventListener(t, e => { if (e.isTrusted) __human.push(t + ':' + (e.key || e.target.textContent.trim().slice(0, 30))); }, true); const g = goLive; goLive = (...a) => { __human.push('goLive'); return g(...a); }; window.__heard = []; const f = lsAdd; lsAdd = async (...a) => { const r = await f(...a); if (r) __heard.push(r.ref + ' ' + r.how); return r; }; $('lsToggle').click();`);
+  await js(`window.__human = []; for (const t of ['click', 'keydown']) document.addEventListener(t, e => { if (e.isTrusted) __human.push(t + ':' + (e.key || e.target.textContent.trim().slice(0, 30))); }, true); ${require('./heard')} $('lsToggle').click();`);
   const t0 = Date.now(); for (let i = 0; i < 100 && await js(`return listen.state`) !== 'on'; i++) await sleep(250);
   check('Слухає', await js(`return listen.state`) === 'on', await js(`return listen.error || ''`) || ((Date.now() - t0) / 1000).toFixed(1) + ' с');
-  await sleep(4000); fs.writeFileSync(path.join(os.tmpdir(), 'listen-1.png'), (await control().capturePage()).toPNG());
+  await sleep(4000); await require('./shot')(control(), 'listen-1');
   await sleep(pcm.length / 32 - 4000 + 3500);
   const heard = await js(`return __heard`), refs = await js(`return listen.items.map(x => x.ref)`);
   console.log('   текст:', await js(`return listen.text.join(' | ')`)); console.log('   почуто:', heard.join(' | '));
@@ -31,7 +31,7 @@ module.exports = async ({ control, quitSafely }) => {
   check('Нічого зайвого', heard.length <= 9, heard.length);
   const now = await js(LIVE); check('На екран саме нічого не вийшло', now === before, now === before ? '' : before + ' → ' + now + ' · людина натискала: ' + await js(`return __human.join(', ')`));
   await js(`$('listenPop').classList.add('hidden')`); await sleep(200);
-  fs.writeFileSync(path.join(os.tmpdir(), 'listen-2.png'), (await control().capturePage()).toPNG());
+  await require('./shot')(control(), 'listen-2');
   await js(`[...document.querySelectorAll('.hd-item')].find(e => /3:16/.test(e.textContent)).click()`); await sleep(600);
   check('Клік відкриває вірш у перегляді', await js(`return current.type === 'bible' && current.book === 42 && current.ch === 3 && sel === 15`));
   await js(`[...document.querySelectorAll('.hd-item')].find(e => /8:28/.test(e.textContent)).querySelector('button').click()`); await sleep(600);

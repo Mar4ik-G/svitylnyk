@@ -1,9 +1,10 @@
 const fs = require('fs');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const snap = require('./shot.js');
 module.exports = async ({ control, quitSafely }) => {
   const js = c => control().webContents.executeJavaScript(`(async () => { ${c} })()`);
-  const shot = async n => { await sleep(1100); fs.writeFileSync(`/tmp/shot-${n}.png`, (await control().capturePage()).toPNG()); };
-  const D = '/home/claude/mediatest/';
+  const shot = async n => { await sleep(1100); await snap(control(), `shot-${n}`); };
+  const D = (process.env.SV_FIXTURES || '/home/claude') + '/mediatest/';
   await js(`closeHelp();
     await addMediaResults(await api.addMediaPaths(['${D}Молодіжне.jpg', '${D}Табір.jpg', '${D}Свідчення.mp4']));
     data.media.push({ id: 'c1', kind: 'text', name: 'Після служіння — спільний обід', text: 'Після служіння —\\nспільний обід у малому залі', loop: true, added: Date.now() });

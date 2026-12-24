@@ -1,6 +1,7 @@
 // «Стрес-клікер»: справжні кліки мишкою і клавіші по всьому пульту
 const fs = require('fs');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const FX = process.env.SV_FIXTURES || '/home/claude';
 module.exports = async ({ control, output, dataFile, quitSafely }) => {
   const wc = control().webContents;
   const js = c => wc.executeJavaScript(`(async () => { ${c} })()`);
@@ -16,7 +17,7 @@ module.exports = async ({ control, output, dataFile, quitSafely }) => {
   const center = sel => js(`const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)]`);
   const outText = () => output().webContents.executeJavaScript(`(() => { const l = [...document.querySelectorAll('.sv-layer')].find(x => getComputedStyle(x).opacity === '1'); return l ? l.innerText : ''; })()`);
 
-  await js(`await addMediaResults(await api.addMediaPaths(['/home/claude/mediatest/photo1.jpg', '/home/claude/mediatest/photo2.jpg', '/home/claude/mediatest/video.mp4'])); data.media.push({ id: 'tc', kind: 'text', name: 'Оголошення', text: 'Оголошення', loop: true });`);
+  await js(`await addMediaResults(await api.addMediaPaths(['${FX}/mediatest/photo1.jpg', '${FX}/mediatest/photo2.jpg', '${FX}/mediatest/video.mp4'])); data.media.push({ id: 'tc', kind: 'text', name: 'Оголошення', text: 'Оголошення', loop: true });`);
   await js(`closeHelp(); for (let i = 0; i < 40; i++) data.songs.push({ id: 'm' + i, title: 'Пісня ' + i, author: '', text: 'Куплет:\\nРядок ' + i + '\\n\\nПриспів:\\nАлилуя', created: Date.now() }); renderSongList();`);
 
   // --- точкові перевірки виправлених багів ---

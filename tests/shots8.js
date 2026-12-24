@@ -1,10 +1,11 @@
 const fs = require('fs');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const snap = require('./shot.js');
 module.exports = async ({ control, output, quitSafely }) => {
   const js = c => control().webContents.executeJavaScript(`(async () => { ${c} })()`);
-  const shot = async n => { await sleep(1200); await js(`$('toast').classList.add('hidden')`); fs.writeFileSync(`/tmp/shot-${n}.png`, (await control().capturePage()).toPNG()); };
-  const tv = async n => { await sleep(300); fs.writeFileSync(`/tmp/shot-${n}.png`, (await output().capturePage()).toPNG()); };
-  const D = '/home/claude/mediatest/';
+  const shot = async n => { await sleep(1200); await js(`$('toast').classList.add('hidden')`); await snap(control(), `shot-${n}`); };
+  const tv = async n => { await sleep(300); await snap(output(), `shot-${n}`); };
+  const D = (process.env.SV_FIXTURES || '/home/claude') + '/mediatest/';
   await js(`closeHelp();
     await addMediaResults(await api.addMediaPaths(['${D}Афіша.jpg', '${D}Боком.jpg', '${D}Молодіжне.jpg', '${D}Свідчення.mp4']));
     setTab('media'); renderMediaList(); await loadItem({ type: 'media' }, { sel: 0 }); goLive(0, 0); sel = selEnd = 1; renderSlides(); renderMonitors();`);

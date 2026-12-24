@@ -1,5 +1,6 @@
 const fs = require('fs');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const snap = require('./shot.js');
 module.exports = async ({ control, quitSafely }) => {
   const wc = control().webContents;
   const js = c => wc.executeJavaScript(`(async () => { ${c} })()`);
@@ -10,7 +11,7 @@ module.exports = async ({ control, quitSafely }) => {
     save(); setTab('songs'); renderSongList(); renderPinned();
     await loadItem({ type: 'song', id: data.songs[0].id }); goLive(1, 1); sel = selEnd = 2; renderSlides(); renderMonitors();`);
   await sleep(1500);
-  const shot = async n => { await js(`$('toast').classList.add('hidden')`); await sleep(400); fs.writeFileSync(`/tmp/skin-${n}.png`, (await control().capturePage()).toPNG()); };
+  const shot = async n => { await js(`$('toast').classList.add('hidden')`); await sleep(400); await snap(control(), `skin-${n}`); };
   await shot('0-current');
   for (const n of ['studio', 'light', 'big']) {
     const raw = fs.readFileSync(`${__dirname}/skins/${n}.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');

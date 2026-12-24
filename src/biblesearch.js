@@ -16,47 +16,65 @@
     const all = fold(q).split(' ').filter(w => w.length >= 2 && !/^\d+$/.test(w));
     const main = all.filter(w => !STOP.has(w));
     const words = (main.length ? main : all).slice(0, 12);
-    return { words, stems: words.map(stem), phrase: fold(q) };
+    const stems = words.map(stem);
+    // у тексті перед кожним словом пробіл, тож « основа» — це слово, що з неї починається.
+    // Коротке слово цілком: у запиті «дорога», у вірші «доро» (на дві літери коротше, але не менше чотирьох)
+    const cut = words.map((w, i) => { const t = w.slice(0, -2); return t.length >= 4 && t.length < stems[i].length ? ` ${t} ` : ''; });
+    return { words, stems, phrase: fold(q), starts: stems.map(s => ' ' + s), cut };
   }
 
-  // індекс перекладу будуємо один раз
+  // Індекс перекладу будуємо один раз: вірші і словник «слово → у яких віршах».
+  // Завдяки словнику оцінюємо не всі 31 тисячу віршів, а лише ті, де є досить слів запиту.
   const indexCache = new WeakMap();
   function indexOf(bible) {
     let idx = indexCache.get(bible);
     if (idx) return idx;
-    idx = [];
+    const verses = [], places = new Map();
     bible.books.forEach((bk, b) => (bk.chapters || []).forEach((ch, c) => ch.forEach((t, v) => {
       if (!t) return;
-      const f = fold(t);
-      idx.push({ b, c, v, f, toks: f.split(' ') });
+      const n = verses.length, words = fold(t).split(' ');
+      verses.push({ b, c, v, t });
+      for (const w of words) { const p = places.get(w); if (!p) places.set(w, [n]); else if (p[p.length - 1] !== n) p.push(n); }
     })));
+    const vocab = [...places.keys()].sort(), Refs = verses.length < 65536 ? Uint16Array : Uint32Array;
+    idx = { verses, vocab, places: vocab.map(w => Refs.from(places.get(w))), hits: new Uint8Array(verses.length), last: new Uint8Array(verses.length) };
     indexCache.set(bible, idx);
     return idx;
   }
+  // перше слово словника, не менше за s
+  function lowerBound(vocab, s) { let a = 0, z = vocab.length; while (a < z) { const m = (a + z) >> 1; if (vocab[m] < s) a = m + 1; else z = m; } return a; }
+
+  const enough = n => n <= 2 ? n : Math.ceil(n * 0.6);   // скільки слів запиту має бути у вірші
+  function* candidates({ verses, vocab, places, hits, last }, Q) {
+    hits.fill(0); last.fill(0);
+    const mark = (k, i) => { for (const n of places[k]) if (last[n] !== i + 1) { last[n] = i + 1; hits[n]++; } };
+    Q.stems.forEach((s, i) => {
+      for (let k = lowerBound(vocab, s); k < vocab.length && vocab[k].startsWith(s); k++) mark(k, i);
+      const w = Q.cut[i].trim(), k = w ? lowerBound(vocab, w) : -1;
+      if (w && vocab[k] === w) mark(k, i);
+    });
+    const need = enough(Q.stems.length);
+    for (let n = 0; n < hits.length; n++) if (hits[n] >= need) yield verses[n];
+  }
 
   function scoreVerse(e, Q) {
-    const n = Q.stems.length;
-    if (!n) return 0;
-    let hit = 0, order = 0, lastPos = -1;
-    const used = new Array(n).fill(-1);
+    const n = Q.starts.length;
+    if (n === 1) return 1;                       // одне слово: усі знайдені вірші рівні
+    const f = ` ${fold(e.t)} `;
+    let hit = 0, order = 0, last = -1, lo = Infinity, hi = -1;
     for (let i = 0; i < n; i++) {
-      const s = Q.stems[i], w = Q.words[i];
-      for (let p = 0; p < e.toks.length; p++) {
-        const t = e.toks[p];
-        if (t.startsWith(s) || (t.length >= 4 && w.startsWith(t) && t.length >= w.length - 2)) {
-          used[i] = p; hit++;
-          if (p > lastPos) { if (lastPos >= 0) order++; lastPos = p; }
-          break;
-        }
-      }
+      let p = f.indexOf(Q.starts[i]);
+      if (Q.cut[i]) { const k = f.indexOf(Q.cut[i]); if (k >= 0 && (p < 0 || k < p)) p = k; }
+      if (p < 0) continue;
+      hit++;
+      if (p > last) { if (last >= 0) order++; last = p; }
+      if (p < lo) lo = p; if (p > hi) hi = p;
     }
-    const need = n <= 2 ? n : Math.ceil(n * 0.6);
-    if (hit < need) return 0;
+    if (hit < enough(n)) return 0;
     let score = hit / n + order * 0.04;
-    if (n >= 2 && e.f.includes(Q.phrase)) score += 0.5;               // точна фраза
+    if (f.includes(Q.phrase)) score += 0.5;               // точна фраза
     // близькість знайдених слів одне до одного
-    const pos = used.filter(p => p >= 0);
-    if (pos.length >= 2) { const span = Math.max(...pos) - Math.min(...pos) + 1; score += Math.max(0, 0.2 - (span - pos.length) * 0.02); }
+    if (hit >= 2) { let span = 1; for (let p = f.indexOf(' ', lo + 1); p >= 0 && p <= hi; p = f.indexOf(' ', p + 1)) span++; score += Math.max(0, 0.2 - (span - hit) * 0.02); }
     return score;
   }
 
@@ -94,8 +112,7 @@
     const scope = opts.scope || null, limit = opts.limit || 60;
     const best = new Map();
     for (const { id, bible, lxxPsalms } of bibles) {
-      const idx = indexOf(bible);
-      for (const e of idx) {
+      for (const e of candidates(indexOf(bible), Q)) {
         let c = e.c + 1;
         if (lxxPsalms && e.b === 18) c = synodalPsalmToHebrew(c);
         if (scope && (e.b !== scope.book || (scope.chapter && c !== scope.chapter))) continue;

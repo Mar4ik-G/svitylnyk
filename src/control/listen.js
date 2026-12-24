@@ -1,31 +1,28 @@
 // Слухання проповідника: кнопка вгорі, налаштування й смужка з підказками над слайдами.
-// Використовує функції control.js (data, save, getBible, loadItem, goLive…), тому викликається після його старту.
-const LS_MAX = 5, LS_KEEP_MS = 10 * 60000;
-const listen = { state: 'off', info: null, ctx: null, items: [], worker: null, sent: new Set(), seq: 0, text: [], tail: '' };
+import { app } from './state.js';
+import { $, esc, uid } from './util.js';
+import { guard, reportError } from './errors.js';
+import { save } from './saving.js';
+import { toast } from './dialogs.js';
+import { getBible, noVerse, toDisplayCh } from './bible.js';
+import { findQuote } from './bible-worker.js';
+import { loadItem } from './items.js';
+import { goLive } from './live.js';
 
-function lsQuote(text, before = '') {
-  return new Promise(async res => {
-    try {
-      if (!listen.worker) {
-        listen.worker = new Worker('quoteworker.js'); listen.wait = new Map();
-        listen.worker.onmessage = e => { const f = listen.wait.get(e.data.id); listen.wait.delete(e.data.id); if (f) f(e.data.hits); };
-        listen.worker.onerror = e => { reportError(e.message || 'quoteworker'); for (const f of listen.wait.values()) f([]); listen.wait.clear(); };
-      }
-      for (const b of await searchBibles()) if (!listen.sent.has(b.id)) { listen.sent.add(b.id); listen.worker.postMessage({ add: b }); }
-      const id = ++listen.seq; listen.wait.set(id, res); listen.worker.postMessage({ id, text, before });
-    } catch (e) { reportError(e); res([]); }
-  });
-}
+const LS_MAX = 5, LS_KEEP_MS = 10 * 60000;
+export const listen = { state: 'off', info: null, ctx: null, items: [], text: [], tail: '' };
+
+export const lsQuote = (text, before = '') => findQuote(text, before).catch(e => { reportError(e); return []; });
 
 // { book, ch, v1, v2 } у нумерації перекладу для показу → підказка, або null, якщо такого місця немає
-async function lsAdd(r, how, unsure = false) {
-  const bible = await getBible(data.settings.bibleId), book = bible.books[r.book], ch = book && book.chapters[r.ch - 1];
+export async function lsAdd(r, how, unsure = false) {
+  const bible = await getBible(app.data.settings.bibleId), book = bible.books[r.book], ch = book && book.chapters[r.ch - 1];
   if (!ch || (r.v1 && r.v1 > ch.length)) return null;
   const v1 = r.v1 || null, v2 = v1 ? Math.min(Math.max(r.v2 || v1, v1), ch.length) : null;
-  const same = x => x.bibleId === data.settings.bibleId && x.book === r.book && x.ch === r.ch;
+  const same = x => x.bibleId === app.data.settings.bibleId && x.book === r.book && x.ch === r.ch;
   // той самий вірш процитували після того, як назвали, — лишаємо ширше місце
   const wide = how === 'quote' && listen.items.find(x => same(x) && x.v1 && x.v1 <= v1 && x.v2 >= v2);
-  const item = wide || { id: uid(), bibleId: data.settings.bibleId, book: r.book, ch: r.ch, v1, v2, how, ref: `${book.name} ${r.ch}${v1 ? ':' + v1 + (v2 > v1 ? '–' + v2 : '') : ''}`, text: v1 ? ch.slice(v1 - 1, v2).filter(t => !noVerse(t)).join(' ') : 'Назвали лише розділ — вірш ще не прозвучав' };
+  const item = wide || { id: uid(), bibleId: app.data.settings.bibleId, book: r.book, ch: r.ch, v1, v2, how, ref: `${book.name} ${r.ch}${v1 ? ':' + v1 + (v2 > v1 ? '–' + v2 : '') : ''}`, text: v1 ? ch.slice(v1 - 1, v2).filter(t => !noVerse(t)).join(' ') : 'Назвали лише розділ — вірш ще не прозвучав' };
   item.at = Date.now(); item.unsure = unsure;
   // уточнили вірш — сам розділ уже не потрібен
   listen.items = [item, ...listen.items.filter(x => x !== item && !(same(x) && (!x.v1 || (x.v1 === v1 && x.v2 === v2))))];
@@ -60,7 +57,7 @@ function renderHeard() {
     const el = document.createElement('div'); el.className = 'hd-item' + (i ? '' : ' first');
     el.title = 'Клік — відкрити у перегляді. На екран — кнопкою або Enter';
     el.innerHTML = `<div class="hd-body"><b>${esc(x.ref)}</b><span class="hd-how">${x.how === 'ref' ? 'назвали' : 'можливо, це'}</span><span class="hd-text">${esc(x.text)}</span></div>`;
-    if (x.v1) { const b = document.createElement('button'); b.className = i ? '' : 'primary'; b.textContent = 'На екран'; b.onclick = guard(async e => { e.stopPropagation(); await lsOpen(x); goLive(sel, selEnd); }); el.appendChild(b); }
+    if (x.v1) { const b = document.createElement('button'); b.className = i ? '' : 'primary'; b.textContent = 'На екран'; b.onclick = guard(async e => { e.stopPropagation(); await lsOpen(x); goLive(app.sel, app.selEnd); }); el.appendChild(b); }
     const c = document.createElement('button'); c.className = 'icon-btn'; c.title = 'Прибрати підказку'; c.innerHTML = icon('x');
     c.onclick = e => { e.stopPropagation(); listen.items = listen.items.filter(y => y !== x); renderHeard(); };
     el.appendChild(c);
@@ -69,12 +66,11 @@ function renderHeard() {
   });
 }
 
-// ---------- Звук із вікна (Windows) ----------
 async function lsWebDevices() {
   const all = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications');
   return all.map((d, i) => { let n = 2; try { n = (d.getCapabilities().channelCount || {}).max || 2; } catch {} return { uid: d.deviceId, name: d.label || 'Вхід ' + (i + 1), channels: n }; });
 }
-let lsCap = null;
+export let lsCap = null;
 function lsStopCapture() { const c = lsCap; lsCap = null; if (c) { c.stream.getTracks().forEach(t => t.stop()); c.ctx.close().catch(() => {}); } }
 async function lsCapture(gen) {
   lsStopCapture();
@@ -91,7 +87,7 @@ async function lsCapture(gen) {
   } catch (e) { if (stream) stream.getTracks().forEach(t => t.stop()); if (ctx) ctx.close().catch(() => {}); api.speechCaptureFailed(gen, (e.name || '') + ' ' + (e.message || e)); }
 }
 
-function lsSettings() { return data.settings.listen || (data.settings.listen = { uid: '', channel: 1 }); }
+function lsSettings() { return app.data.settings.listen || (app.data.settings.listen = { uid: '', channel: 1 }); }
 function renderListen() {
   const I = listen.info, S = lsSettings(), on = listen.state !== 'off';
   $('btnListen').className = 'listen ' + listen.state;
@@ -124,7 +120,7 @@ function renderListen() {
 async function lsRefresh() { listen.info = await api.speech('info'); if (listen.info.web) listen.info.devices = await lsWebDevices(); listen.state = listen.info.state; renderListen(); }
 async function lsStart() { const S = lsSettings(); listen.error = ''; listen.ctx = null; listen.tail = ''; listen.text = []; save(); lsQuote('').catch(() => {}); await api.speech('start', { uid: S.uid, channel: S.channel, model: S.model || '' }); }
 
-function bindListen() {
+export function bindListen() {
   const pop = $('listenPop');
   $('btnListen').onclick = guard(async e => { e.stopPropagation(); const show = pop.classList.contains('hidden'); $('tvPop').classList.add('hidden'); pop.classList.toggle('hidden', !show); if (show) await lsRefresh(); });
   document.addEventListener('click', e => { if (!pop.contains(e.target) && !$('btnListen').contains(e.target)) pop.classList.add('hidden'); });
@@ -144,6 +140,6 @@ function bindListen() {
     else if (m.type === 'state') { listen.state = m.state; if (m.state === 'off') lsStopCapture(); if (m.error) { listen.error = m.error; toast(m.error, { err: true, ms: 8000 }); } renderListen(); renderHeard(); }
     else if (m.type === 'progress') { if (m.done) { if (m.error) listen.error = m.error; await lsRefresh(); } else { listen.pct = m.pct; renderListen(); } }
   }));
-  setInterval(() => { if (listen.items.length) { const n = listen.items.length; if (listen.items.some(x => Date.now() - x.at >= LS_KEEP_MS)) renderHeard(); } }, 30000);
+  setInterval(() => { if (listen.items.length) { if (listen.items.some(x => Date.now() - x.at >= LS_KEEP_MS)) renderHeard(); } }, 30000);
   lsRefresh().catch(reportError);
 }

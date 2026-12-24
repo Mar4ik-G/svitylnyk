@@ -3,6 +3,7 @@
 const fs = require('fs');
 const { BrowserWindow } = require('electron');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const snap = require('./shot.js');
 module.exports = async ({ control, output, quitSafely }) => {
   const js = c => control().webContents.executeJavaScript(`(async () => { ${c} })()`);
   const res = []; const check = (n, ok, i = '') => { res.push(!!ok); console.log(`${ok ? '✅' : '❌'} ${n}${i !== '' ? ' — ' + i : ''}`); };
@@ -11,11 +12,11 @@ module.exports = async ({ control, output, quitSafely }) => {
     data.presentations.push({ id: 'ptest', name: 'Неділя', pages: [1, 2, 3].map(pg), inserts: [], skip: {}, notes: { p0: 'Вітання гостей.\\nОголошення про обід' } });
     normalizeData(data); data.settings.remoteEnabled = true; await applyRemote();`);
   const port = await js(`return remoteInfoCache.port`), pin = await js(`return data.settings.remotePin`);
-  const tab = new BrowserWindow({ width: 820, height: 1180, show: true, webPreferences: { partition: 'tablet-modes' } });
+  const tab = new BrowserWindow({ width: 820, height: 1180, show: true, webPreferences: { backgroundThrottling: false, partition: 'tablet-modes' } });
   tab.webContents.setUserAgent('Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1');
   await tab.loadURL(`http://127.0.0.1:${port}/?k=${pin}`); await sleep(1500);
   const tj = c => tab.webContents.executeJavaScript(`(async () => { ${c} })()`);
-  const shot = async n => fs.writeFileSync(`/tmp/modes-${n}.png`, (await tab.capturePage()).toPNG());
+  const shot = n => snap(tab, `modes-${n}`);
 
   // 1) перший запуск — вибір режиму
   check('Перший запуск: вибір із двох режимів', await tj(`return document.querySelectorAll('.choice').length === 2 && document.body.classList.contains('choosing')`));

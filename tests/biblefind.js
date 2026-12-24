@@ -1,5 +1,6 @@
 const fs = require('fs'), http = require('http');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const snap = require('./shot.js');
 module.exports = async ({ control, output, quitSafely }) => {
   const wc = control().webContents;
   const js = c => wc.executeJavaScript(`(async () => { ${c} })()`);
@@ -25,14 +26,14 @@ module.exports = async ({ control, output, quitSafely }) => {
   const shot = await js(`return $('bibleResults').innerHTML.includes('<mark>')`);
   check('Знайдені слова підсвічено', shot);
   await sleep(300);
-  fs.writeFileSync('/tmp/bf-1-results.png', (await control().capturePage()).toPNG());
+  await snap(control(), 'bf-1-results');
   // розділ без вірша + пошук у розділі
   r = await ask('Пс 23');
   check('«Пс 23» відкриває розділ', r.book === 18 && r.ch === 23);
   check('З’явилось поле «Знайти вірш у розділі»', await js(`return !$('chapFindBox').classList.contains('hidden')`));
   await js(`$('chapFind').value = 'долиною темряви'; await chapFind('долиною темряви', false);`); await sleep(500);
   check('Пошук у розділі: «долиною темряви» → вірш 4 у перегляді', await js(`return sel === 3 && $('slides').children[3].classList.contains('match')`));
-  fs.writeFileSync('/tmp/bf-2-chapter.png', (await control().capturePage()).toPNG());
+  await snap(control(), 'bf-2-chapter');
   await js(`await chapFind('долиною темряви', true)`); await sleep(700);
   check('Enter — вірш на екрані', (await oj(`return document.querySelector('#out').innerText`)).includes('долиною'));
   await js(`$('chapFind').value = 'абракадабра'; await chapFind('абракадабра', false);`);
@@ -57,14 +58,14 @@ module.exports = async ({ control, output, quitSafely }) => {
   const po = JSON.parse((await req('/api', { cmd: 'open', item: { type: 'bible', book: pr.results[0].b, ch: pr.results[0].ch }, sel: [pr.results[0].v, pr.results[0].v] }, ck)).b);
   check('Телефон: відкрити знайдене — вірш підсвічено', po.sel && po.sel[0] === 27);
   const { BrowserWindow } = require('electron');
-  const phone = new BrowserWindow({ width: 390, height: 844, show: true, webPreferences: { partition: 'phone-bf' } });
+  const phone = new BrowserWindow({ width: 390, height: 844, show: true, webPreferences: { backgroundThrottling: false, partition: 'phone-bf' } });
   await phone.loadURL(`http://127.0.0.1:${port}/?k=${pin}`); await sleep(1400);
   await phone.webContents.executeJavaScript(`(() => { const b = document.querySelector('[data-mode="full"]'); if (b) b.click(); })()`); await sleep(300);   // 2.4: перший запуск — вибір режиму
   const pj = c => phone.webContents.executeJavaScript(`(async () => { ${c} })()`);
   await pj(`document.querySelector('[data-tab="bible"]').click()`); await sleep(400);
   await pj(`document.querySelector('#refQ').value = 'віра впевненість в очікуваному'; document.querySelector('#refGo').click();`); await sleep(1200);
   check('Телефон: список знайдених віршів', await pj(`return document.querySelectorAll('.row.res').length > 0 && document.querySelector('.row.res b').textContent.includes('11:1')`));
-  fs.writeFileSync('/tmp/bf-3-phone.png', (await phone.capturePage()).toPNG());
+  await snap(phone, 'bf-3-phone');
   phone.destroy();
   check('Помилок немає', (await js('return window.__errCount || 0')) === 0);
   console.log(res.every(Boolean) ? 'BIBLEFIND PASS' : 'BIBLEFIND FAIL');

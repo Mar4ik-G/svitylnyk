@@ -1,5 +1,6 @@
 const fs = require('fs');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const shot = require('./shot.js');
 module.exports = async ({ control, quitSafely }) => {
   const js = c => control().webContents.executeJavaScript(`(async () => { ${c} })()`);
   const res = []; const check = (n, ok, i='') => { res.push(!!ok); console.log(`${ok?'✅':'❌'} ${n} ${i}`); };
@@ -18,7 +19,7 @@ module.exports = async ({ control, quitSafely }) => {
   await js(`setTab('songs'); openEditor(); $('edTitle').value=''; $('edText').value='Куплет 1\\nВеликий Бог, Тебе хвалю\\nусім життям'; $('edText').oninput();`);
   await sleep(400);
   check('Підказка в полі назви', (await js(`return $('edTitle').placeholder`)).includes('Великий Бог, Тебе хвалю'));
-  fs.writeFileSync('/tmp/shot-31-autotitle.png', (await control().capturePage()).toPNG());
+  await shot(control(), 'shot-31-autotitle');
   await js(`await saveEditor()`); await sleep(400);
   check('Пісню збережено з назвою з першого рядка', await js(`return data.songs.some(s => s.title === 'Великий Бог, Тебе хвалю') && $('songModal').classList.contains('hidden')`));
   check('Вказана вручну назва має пріоритет', await js(`openEditor(); $('edTitle').value='Моя назва'; $('edText').value='Перший рядок'; await saveEditor(); return data.songs.some(s => s.title === 'Моя назва')`));

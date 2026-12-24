@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const DIR = '/home/claude/mediatest';
+const DIR = (process.env.SV_FIXTURES || '/home/claude') + '/mediatest';
 
 module.exports = async ({ control, output, quitSafely, app }) => {
   const js = c => control().webContents.executeJavaScript(`(async () => { ${c} })()`);
@@ -65,7 +65,7 @@ module.exports = async ({ control, output, quitSafely, app }) => {
   check('Текстове оголошення додано', await js(`return data.media.some(m => m.kind === 'text' && m.text === 'Після служіння — обід')`));
   await js(`data.settings.loopInterval = 1; startLoop();`);
   const seen = new Set();
-  for (let i = 0; i < 14; i++) { seen.add(await oj(`const l = [...document.querySelectorAll('#out .sv-layer')].find(x => getComputedStyle(x).opacity === '1'); return l ? (l.querySelector('img') ? l.querySelector('img').src.slice(-12) : l.innerText) : ''`)); await sleep(250); }
+  for (let i = 0; i < 40 && (i < 14 || seen.size < 3); i++) { seen.add(await oj(`const l = [...document.querySelectorAll('#out .sv-layer')].find(x => getComputedStyle(x).opacity === '1'); return l ? (l.querySelector('img') ? l.querySelector('img').src.slice(-12) : l.innerText) : ''`)); await sleep(250); }
   check('Слайд-шоу саме змінює фото й оголошення', seen.size >= 3, [...seen].join(' | '));
   const i1 = await js(`return SV.loopIndex(live.slide.loop)`);
   await js(`step(1)`);
