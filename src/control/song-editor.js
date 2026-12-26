@@ -8,7 +8,7 @@ import { clearItem, composeSlide, loadItem } from './items.js';
 import { secClass } from './slides.js';
 import { sendLive } from './live.js';
 import { renderSongList } from './songs.js';
-import { importSongbooks } from './songbooks.js';
+import { bookCounts, importSongbooks, importTexts, nextNum } from './songbooks.js';
 import { addMediaResults } from './media.js';
 import { importPresentations } from './pres.js';
 
@@ -23,15 +23,19 @@ export function openEditor(id, prefill) {
   $('edAuthor').value = p.author || '';
   $('edText').value = p.text || '';
   $('edUrl').value = p.source || '';
+  const books = [...bookCounts().keys()], open = app.data.settings.bookFilter;
+  $('edBooks').innerHTML = books.map(n => `<option value="${esc(n)}">`).join('');
+  $('edBook').value = s ? s.book || '' : books.includes(open) ? open : '';   // нова пісня — у той збірник, який зараз відкрито
   $('edTitle').classList.remove('invalid'); $('edText').classList.remove('invalid');
   $('btnEdDelete').classList.toggle('hidden', !id);
   $('songModal').classList.remove('hidden');
-  $('songModal')._initial = JSON.stringify([$('edTitle').value, $('edAuthor').value, $('edText').value]);
+  $('songModal')._initial = edState();
   renderEdPreview();
   setTimeout(() => (p.title || p.text ? $('edText') : $('edTitle')).focus());
 }
+const edState = () => JSON.stringify(['edTitle', 'edAuthor', 'edText', 'edBook'].map(id => $(id).value));
 export async function closeEditor(force) {
-  const changed = $('songModal')._initial !== JSON.stringify([$('edTitle').value, $('edAuthor').value, $('edText').value]);
+  const changed = $('songModal')._initial !== edState();
   if (!force && changed) {
     const r = await ask({ title: 'Зберегти зміни?', text: 'Ви змінили пісню, але ще не зберегли.', buttons: [{ label: 'Не зберігати', value: 'discard', danger: true }, { label: 'Повернутись', value: 'back' }, { label: 'Зберегти', value: 'save', primary: true }] });
     if (r === 'save') return saveEditor();
@@ -141,9 +145,15 @@ export async function saveEditor() {
       if (r === 'replace') id = dup.id;
     }
   }
-  if (id) { const s = app.data.songs.find(x => x.id === id); if (s) Object.assign(s, obj); else app.data.songs.push({ id, ...obj, created: Date.now() }); }
-  else { id = uid(); app.data.songs.push({ id, ...obj, created: Date.now() }); }
-  save(true);
+  const book = $('edBook').value.trim();
+  let s = id && app.data.songs.find(x => x.id === id);
+  if (s) Object.assign(s, obj); else { id ||= uid(); app.data.songs.push(s = { id, ...obj, created: Date.now() }); }
+  if ((s.book || '') !== book) {
+    const num = nextNum(book); delete s.book; delete s.num;
+    if (book) s.book = book;
+    if (num) s.num = num;
+  }
+  save(true); renderSongList();
   $('songModal').classList.add('hidden'); editingId = null;
   await loadItem({ type: 'song', id });
   // якщо пісня зараз на екрані — оновити текст
@@ -200,13 +210,9 @@ async function addTextFiles(files) {
     openEditor(null, { title: txts[0].name.replace(/\.txt$/i, ''), text: SongParse.stripChords(t) });
     return;
   }
-  let n = 0;
-  for (const f of txts) {
-    const t = SongParse.stripChords(await read(f));
-    if (!t.trim()) continue;
-    app.data.songs.push({ id: uid(), title: f.name.replace(/\.txt$/i, ''), author: '', text: t, source: '', created: Date.now() }); n++;
-  }
-  save(true); renderSongList(); toast(`Додано пісень: ${n}`);
+  const songs = [];
+  for (const f of txts) { const t = SongParse.stripChords(await read(f)); if (t.trim()) songs.push({ title: f.name.replace(/\.txt$/i, ''), author: '', text: t, source: '' }); }
+  await importTexts(songs);
 }
 export function bindSongEditor() {
   on('edText', 'oninput', () => { $('edText').classList.remove('invalid'); renderEdPreview(); });

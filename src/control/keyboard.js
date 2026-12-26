@@ -14,6 +14,7 @@ import { setTab } from './tabs.js';
 import { musicToggle } from './music.js';
 import { closeStats } from './stats.js';
 import { closeHelp } from './menu.js';
+import { closePreachers } from './preachers.js';
 
 export function handleKey(e, remote) {
   // клікер: PageDown/PageUp гортають, F5 / Shift+F5 — показати. Працює й тоді, коли курсор у полі пошуку
@@ -31,6 +32,7 @@ export function handleKey(e, remote) {
       else if (!$('styleModal').classList.contains('hidden')) closeStyleWin();
       else if (!$('statsModal').classList.contains('hidden')) closeStats();
       else if (!$('bpModal').classList.contains('hidden')) closeBiblePick();
+      else if (!$('preachModal').classList.contains('hidden')) closePreachers();
       return true;
     }
     if ((e.metaKey || e.ctrlKey) && (e.key === 's' || e.code === 'KeyS') && !$('songModal').classList.contains('hidden')) { saveEditor(); return true; }

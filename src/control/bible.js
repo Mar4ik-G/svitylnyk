@@ -6,6 +6,9 @@ import { save } from './saving.js';
 import { toast } from './dialogs.js';
 import { bibleUrl } from './bible-worker.js';
 import { loadItem } from './items.js';
+import { canonFor, chFor } from './pres-slides.js';
+import { smartBible } from './bible-search.js';
+import { renderPreachers } from './preachers.js';
 
 export const bibleCache = {};
 
@@ -13,8 +16,12 @@ const loading = {};
 /** Переклад цілком. У вікні тримаємо лише ті, які показували; шукає по всіх окремий потік. */
 export async function getBible(id) {
   if (bibleCache[id]) return bibleCache[id];
-  loading[id] ||= fetch(bibleUrl(id)).then(r => { if (!r.ok) throw new Error('немає файлу ' + id); return r.json(); }).finally(() => { delete loading[id]; });
-  try { return bibleCache[id] = await loading[id]; }
+  const url = bibleUrl(id);
+  loading[url] ||= fetch(url).then(r => { if (!r.ok) throw new Error('немає файлу ' + id); return r.json(); }).finally(() => { delete loading[url]; });
+  try {
+    const bible = await loading[url];
+    return bibleUrl(id) === url ? bibleCache[id] = bible : getBible(id);   // поки читали, файл оновили — беремо новий
+  }
   catch (e) { reportError(e); toast('Не вдалося відкрити цей переклад Біблії', { err: true }); throw e; }
 }
 function shortBook(name) {
@@ -100,24 +107,40 @@ const BIBLE_NOTES = {
 };
 function updateBibleNote() {
   const id = app.data.settings.bibleId || '';
-  const key = Object.keys(BIBLE_NOTES).find(k => id.includes(k));
+  const key = isLxx(id) ? 'synodal' : Object.keys(BIBLE_NOTES).find(k => id.includes(k));
   $('bibleNote').classList.toggle('hidden', !key);
   if (key) $('bibleNote').textContent = BIBLE_NOTES[key];
 }
 // Вірші, яких немає в перекладі (порожні), на екран не йдуть: беремо наступний вірш із текстом.
 export const noVerse = t => !(t && t.trim()) || t.startsWith('(у джерелі');
 export function fillBibles() { updateBibleNote(); $('bibleSel').innerHTML = app.bibleList.map(b => `<option value="${b.id}" ${b.id === app.data.settings.bibleId ? 'selected' : ''}>${esc(b.name)}</option>`).join(''); }
+/** Змінити переклад для показу. Відкритий розділ і пошук лишаються, але вже в новому перекладі; те, що на екрані, не чіпаємо. */
+export async function setBible(id) {
+  app.data.settings.bibleId = id; save();
+  fillBibles(); renderPreachers();
+  const c = app.current, book = c && c.type === 'bible' && (await getBible(id)).books[c.book];
+  if (app.data.settings.bibleId !== id) return;   // поки читали файл, вибрали вже інший
+  if (book && app.current === c && c.bibleId !== id) {
+    const ch = chFor(id, c.book, canonFor(c.bibleId, c.book, c.ch));   // Пс 23 в Огієнка — це Пс 22 у Синодальному
+    if (book.chapters[ch - 1]) await loadItem({ ...c, bibleId: id, ch }, { sel: app.sel, selEnd: app.selEnd });
+  }
+  const q = $('bibleRef').value;
+  if (q.trim() && !$('bibleResultsBox').classList.contains('hidden')) await smartBible(q, false); else showBooks();
+}
+/** Нові файли перекладів: list — [{ id, name, replaced } | { file, error }] */
+export async function addedBibles(list) {
+  const ok = list.filter(x => x.id), bad = list.filter(x => x.error);
+  if (ok.length) {
+    app.bibleList = await api.bibleList();
+    for (const x of ok) delete bibleCache[x.id];   // той самий переклад могли оновити
+    if (ok.length === 1) await setBible(ok[0].id); else { fillBibles(); renderPreachers(); }
+  }
+  if (bad.length) toast('Не вдалося додати: ' + bad.map(x => `${x.file} — ${x.error}`).join('; '), { err: true, ms: 9000 });
+  else if (ok.length) toast(ok.length > 1 ? `Додано перекладів: ${ok.length}` : `Переклад «${ok[0].name}» ${ok[0].replaced ? 'оновлено' : 'додано'}`);
+}
 export function bindBible() {
-  on('bibleSel', 'onchange', async e => {
-    app.data.settings.bibleId = e.target.value; save();
-    updateBibleNote();
-    if (app.current && app.current.type === 'bible') await loadItem({ ...app.current, bibleId: app.data.settings.bibleId }, { sel: app.sel, selEnd: app.selEnd });
-    showBooks();
-  });
-  on('btnBibleImport', 'onclick', async () => {
-    try { const id = await api.bibleImport(); if (id) { app.bibleList = await api.bibleList(); app.data.settings.bibleId = id; fillBibles(); save(); showBooks(); toast('Переклад додано'); } }
-    catch (e) { toast('Не вдалося додати переклад: ' + (e.message || e), { err: true }); }
-  });
+  on('bibleSel', 'onchange', e => { e.target.blur(); return setBible(e.target.value); });   // стрілки далі гортають слайди, а не список
+  on('btnBibleImport', 'onclick', async () => addedBibles(await api.bibleImport()));
   on('btnBackBooks', 'onclick', showBooks);
   on('btnBackFromSearch', 'onclick', () => { $('bibleRef').value = ''; showBooks(); });
 }

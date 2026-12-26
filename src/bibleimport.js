@@ -1,6 +1,7 @@
 // Імпорт перекладу Біблії з файлу: наш JSON, XML Zefania, USFX чи OSIS (eBible.org, CrossWire)
 // JSON bolls.life (плаский список віршів) і текст «вірш на рядок» (VPL з eBible.org: «GEN 1:1 Текст»).
-// Результат — { name, books: [66 × { name, chapters: [[вірші]] }], numbering?, license? }.
+// Результат — { name, books: [66 × { name, chapters: [[вірші]] }], numbering?, license?, merged? }.
+// merged — переклад об'єднує вірші: порожній вірш є частиною попереднього.
 // Неканонічні книги пропускаємо. Псалми з нумерацією Септуаґінти (як у Синодальному) позначаємо numbering: 'lxx'.
 (function () {
   'use strict';
@@ -54,17 +55,22 @@
     return obj;
   }
   // bolls.life: [{ translation, book: 1–66, chapter, verse, text, comment? }], у text — HTML із виносками
-  const BOLLS = { CUV23: { name: 'Сучасний переклад (УБТ, 2023)', license: 'Біблія. Сучасний переклад © Українське Біблійне Товариство, 2020–2023' } };
+  const BOLLS = {
+    CUV23: { name: 'Сучасний переклад (УБТ, 2023)', license: 'Біблія. Сучасний переклад © Українське Біблійне Товариство, 2020–2023' },
+    UMT: { name: 'Свята Біблія: Сучасною мовою', merged: true }
+  };
   function fromBolls(list, fallbackName) {
     const books = empty();
     for (const r of list) {
       if (!r || typeof r.text !== 'string') continue;
       // <sup> — позначки виносок, <S> — номери Стронга
-      const text = clean(r.text.replace(/<(sup|S)\b[^>]*>[\s\S]*?<\/\1>/g, '').replace(/<br\s*\/?>/gi, ' '));
+      const text = clean(r.text.replace(/<(sup|S)\b[^>]*>[\s\S]*?<\/\1>/g, '').replace(/<br\s*\/?>/gi, ' ').replace(/`/g, ''));   // ` — розмітка перед іменами Бога в «Библии Гёце»
       if (text) put(books, r.book - 1, r.chapter, r.verse, text);
     }
-    const known = BOLLS[list[0] && list[0].translation];
-    return finish(books, known ? known.name : fallbackName, { license: known && known.license });
+    const known = BOLLS[list[0] && list[0].translation] || (list.some(r => r && r.gece_headings) ? { name: 'Синодальный перевод (Библия Гёце)' } : null);
+    const out = finish(books, known ? known.name : fallbackName, { license: known && known.license });
+    if (known && known.merged) out.merged = true;
+    return out;
   }
   function fromZefania(x, fallbackName) {
     const books = empty();

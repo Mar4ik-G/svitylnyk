@@ -25,7 +25,7 @@ export function showMenu(anchor) {
   sep();
   add('trash', 'Кошик (видалені пісні)', showTrash);
   add('upload', 'Імпортувати збірник VisioBible (.vbm)…', pickSongbooks);
-  add('music', 'Збірники пісень…', showBooksManager);
+  add('music', 'Збірники пісень: об’єднати, перейменувати…', showBooksManager);
   add('restore', 'Автоматичні резервні копії', showBackups);
   add('download', 'Зберегти копію бібліотеки у файл…', async () => { if (await api.exportLibrary(JSON.stringify({ app: 'svitylnyk', version: 2, exported: Date.now(), songs: app.data.songs, plans: app.data.plans }, null, 1))) toast('Копію збережено'); });
   add('upload', 'Додати пісні з файлу копії…', async () => {

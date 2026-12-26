@@ -3,13 +3,22 @@ import { style } from './state.js';
 
 const W = 3840, H = 2160;   // більше за 4K жоден телевізор не покаже, а пам'ять і час малювання росли б
 
+// gif і webp бувають рухомими — такий фон лишаємо, як є; нерухомий стане звичайним фото
+async function isAnimated(blob) {
+  if (!/gif|webp/.test(blob.type)) return false;
+  try {
+    const d = new ImageDecoder({ data: await blob.arrayBuffer(), type: blob.type });
+    await d.tracks.ready;
+    const moving = d.tracks.selectedTrack.animated; d.close(); return moving;
+  } catch { return true; }
+}
 // → { bytes, ext } або null, якщо фото вже не більше за екран
 async function shrink(blob) {
-  if (blob.type === 'image/gif') return null;
+  if (await isAnimated(blob)) return null;
   const img = await createImageBitmap(blob);
   try {
     const k = Math.max(W / img.width, H / img.height);   // фото заповнює екран, тому рахуємо за меншою стороною
-    if (k >= 1 && blob.size < 6e6) return null;
+    if (k >= 1 && blob.size < 6e6 && !/gif|webp/.test(blob.type)) return null;
     const c = new OffscreenCanvas(Math.round(img.width * Math.min(1, k)), Math.round(img.height * Math.min(1, k)));
     const g = c.getContext('2d');
     g.imageSmoothingQuality = 'high'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);

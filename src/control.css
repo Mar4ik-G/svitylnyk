@@ -200,6 +200,12 @@ mark { background: var(--active-bg); color: var(--text); border-radius: 2px; box
 #freeText { min-height: 160px; resize: vertical; font-size: 14.5px; flex-shrink: 0; }
 
 .pinned { border-top: 1px solid var(--line); padding-top: 8px; display: flex; flex-direction: column; max-height: 42%; min-height: 0; flex-shrink: 0; }
+#preacherNote .row { margin-top: 6px; }
+#preacherNote button { height: 28px; font-size: 12px; }
+.list.preachers { flex: 0 1 auto; max-height: 46vh; }
+.list.preachers li { padding: 3px 0; cursor: default; }
+.list.preachers li:hover { background: none; }
+.list.preachers li input, .list.preachers li select { flex: 1; width: auto; }
 .pinned .list { overflow: auto; min-height: 0; }
 .pinned .list li { padding: 6px 8px; font-size: 13.5px; }
 .pinned .list li .pnum { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--panel2); color: var(--muted); }
@@ -271,9 +277,8 @@ body[data-ui="light"] .slide.sec-pre .lbl { color: #2b72c9; }
 .badge .bdot { width: 8px; height: 8px; border-radius: 50%; }
 .badge.prev .bdot { background: var(--prev); }
 .badge.live { color: var(--text); }
-.badge.live .bdot { background: var(--live); box-shadow: 0 0 0 3px rgba(229,72,77,.25); animation: pulse 2s infinite; }
-.badge.live.off .bdot { background: var(--faint); box-shadow: none; animation: none; }
-@keyframes pulse { 50% { box-shadow: 0 0 0 5px rgba(229,72,77,.05); } }
+.badge.live .bdot { background: var(--live); box-shadow: 0 0 0 3px rgba(229,72,77,.25); }   /* без блимання: воно перемальовувало пульт 60 разів на секунду весь показ */
+.badge.live.off .bdot { background: var(--faint); box-shadow: none; }
 .mon { width: 100%; background: #000; border-radius: 8px; overflow: hidden; border: 1px solid var(--line2); }
 .mon.live { border: 2px solid var(--live); }
 .mon-inner { position: relative; width: 100%; overflow: hidden; }
@@ -317,6 +322,7 @@ footer.status kbd { font-size: 10px; line-height: 14px; }
 .tvhelp b { color: var(--text); }
 
 .modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; z-index: 50; }
+#askModal { z-index: 55; }   /* питання — поверх списку, з якого його викликали */
 body[data-ui="light"] .modal { background: rgba(20,25,40,.35); }
 .dialog { background: var(--panel); border: 1px solid var(--line2); border-radius: 14px; padding: 18px 20px; width: min(1150px, 95vw); height: min(800px, 93vh); display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow); }
 .dialog.small { width: 460px; height: auto; }
@@ -532,6 +538,7 @@ body[data-ui="light"] input[type=time] { color-scheme: light; }
 /* ---------- Розумний пошук у Біблії ---------- */
 #bibleHint { margin-top: 6px; line-height: 1.45; }
 #bibleResults li .via { display: inline-block; margin-left: 8px; font-size: 11px; color: var(--muted); background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; }
+#bibleResultsBox { overflow-x: hidden; }
 #bibleResults li.best { border-color: var(--accent); }
 #bibleResults mark { background: rgba(232,181,74,.28); color: inherit; border-radius: 3px; padding: 0 1px; }
 .chapfind { display: flex; align-items: center; gap: 6px; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; height: 32px; min-width: 200px; max-width: 280px; flex: 1; margin: 0 12px; }
@@ -545,10 +552,10 @@ body[data-ui="light"] input[type=time] { color-scheme: light; }
 
 /* ---------- Фонова музика ---------- */
 .eq { display: inline-flex; align-items: flex-end; gap: 2px; width: 14px; height: 13px; flex-shrink: 0; }
-.eq i { display: block; width: 3px; height: 30%; background: var(--accent); border-radius: 1px; }
+.eq i { display: block; width: 3px; height: 100%; transform: scaleY(.3); transform-origin: bottom; background: var(--accent); border-radius: 1px; }
 .on > .eq i, .on .pl-now .eq i, .eq.on i, .mmini.on .eq i { animation: eqb .9s ease-in-out infinite alternate; }
 .eq i:nth-child(2) { animation-delay: -.35s !important; } .eq i:nth-child(3) { animation-delay: -.6s !important; }
-@keyframes eqb { 0% { height: 20%; } 100% { height: 100%; } }
+@keyframes eqb { 0% { transform: scaleY(.2); } 100% { transform: scaleY(1); } }
 .player { gap: 10px; }
 .player:not(.on) .pl-now .eq { opacity: .35; }
 .pl-now { display: flex; align-items: center; gap: 9px; }

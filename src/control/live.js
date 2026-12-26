@@ -4,7 +4,7 @@ import { $, on } from './util.js';
 import { reportError } from './errors.js';
 import { pushSession } from './saving.js';
 import { toast } from './dialogs.js';
-import { composeSlide, isGap, skipGaps } from './items.js';
+import { composeSlide, fromGap, isGap, skipGaps } from './items.js';
 import { renderSlides, scrollToSel } from './slides.js';
 import { activePlan, openPlanItem, renderPlans } from './plans.js';
 import { addHistory } from './history.js';
@@ -37,9 +37,10 @@ export function goLive(a, z) {
   if (z == null || z < 0 || !app.slides[z]) z = a;
   if (a > z) [a, z] = [z, a];
   if (isGap(app.slides[a])) {
-    const k = skipGaps(app.slides, a, 1);
+    const k = fromGap(a);
     if (k >= app.slides.length) { toast('У цьому перекладі цього вірша немає — оберіть інший переклад', { err: true }); return; }
     if (k > z) toast(`Вірша ${app.slides[a].verse} у цьому перекладі немає — показую ${app.slides[k].verse}`);
+    else if (k < a) toast(`У цьому перекладі вірш ${app.slides[a].verse} об’єднано з віршем ${app.slides[k].verse} — показую його`);
     a = k; z = Math.max(z, k);
   }
   z = Math.max(a, skipGaps(app.slides, z, -1));

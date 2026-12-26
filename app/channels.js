@@ -63,10 +63,10 @@ handle('songbook:parse', (name, bytes) => readSongbook(String(name), Buffer.from
 // ---------- Біблія ----------
 handle('bible:list', bibles.list);
 handle('bible:import', async () => {
-  const [f] = await pick('Додати переклад Біблії', 'Переклад Біблії', ['json', 'xml', 'usfx', 'osis', 'txt'], {
-    many: false, message: 'Підходить наш JSON, JSON з bolls.life, XML Zefania, USFX чи OSIS (eBible.org, CrossWire) або текст «вірш на рядок» (VPL). Архів .zip спершу розпакуйте.'
+  const list = await pick('Додати переклад Біблії', 'Переклад Біблії', ['json', 'xml', 'usfx', 'osis', 'txt'], {
+    message: 'Можна вибрати кілька файлів. Підходить наш JSON, JSON з bolls.life, XML Zefania, USFX чи OSIS (eBible.org, CrossWire) або текст «вірш на рядок» (VPL). Архів .zip спершу розпакуйте.'
   });
-  return f ? bibles.add(f) : null;
+  return list.map(f => { try { return bibles.add(f); } catch (e) { log('переклад', f, e.message); return { file: path.basename(f), error: e.message }; } });
 });
 
 // ---------- Фото, відео, музика, шрифти, презентації ----------
@@ -133,5 +133,5 @@ app.on('will-quit', () => { speech.cancelDownload(); speech.stop(); });
 // ---------- Інше ----------
 handle('clipboard:read', () => clipboard.readText());
 handle('clipboard:write', t => { clipboard.writeText(String(t).slice(0, 4000)); return true; });
-on('log', msg => log('[пульт]', msg));
+on('log', msg => log('[вікно]', msg));
 on('open:external', url => { if (/^https?:\/\//.test(url)) shell.openExternal(url); });

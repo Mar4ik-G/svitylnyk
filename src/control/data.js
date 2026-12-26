@@ -73,6 +73,8 @@ export function normalizeData(d) {
     p.notes = p.notes && typeof p.notes === 'object' && !Array.isArray(p.notes) ? Object.fromEntries(Object.entries(p.notes).filter(([k, v]) => typeof v === 'string' && v.trim()).map(([k, v]) => [k, v.slice(0, 4000)])) : {};
     PresOrder.ensure(p);   // 2.4: порядок слайдів (старі дані — як було: сторінки по черзі, вставки за after)
   }
+  // 2.6: профілі проповідників
+  d.preachers = Array.isArray(d.preachers) ? d.preachers.filter(p => p && p.id && typeof p.name === 'string' && p.name.trim()).map(p => ({ id: String(p.id), name: p.name.trim().slice(0, 80), bibleId: String(p.bibleId || '') })) : [];
   normalizeInvites(d);
   d.history = Array.isArray(d.history) ? d.history.filter(h => h && h.item && h.title) : [];
   d.trash = Array.isArray(d.trash) ? d.trash : [];

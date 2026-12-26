@@ -48,9 +48,9 @@
       <div class="row">
         <label class="search"><i data-i="search"></i><input id="songSearch" type="search" placeholder="Назва, слова або №"></label>
         <button id="btnNewSong" class="primary" title="Додати нову пісню"><i data-i="plus"></i>Додати</button>
-        <button id="btnImportBook" class="icon-btn bordered" title="Імпортувати збірник пісень VisioBible (.vbm)"><i data-i="upload"></i></button>
+        <button id="btnImportBook" class="icon-btn bordered" title="Імпортувати пісні VisioBible (.vbm) — у новий збірник або в наявний"><i data-i="upload"></i></button>
       </div>
-      <select id="bookSel" class="hidden" title="Збірник пісень"></select>
+      <div class="row hidden" id="bookRow"><select id="bookSel" title="Збірник пісень"></select><button id="btnBooks" class="icon-btn bordered" title="Збірники: об’єднати, перейменувати, видалити"><i data-i="edit"></i></button></div>
       <ul class="list" id="songList"></ul>
       <div class="foot muted" id="songCount"></div>
       <div class="pinned" id="pinBox"></div>
@@ -59,8 +59,13 @@
 
     <div class="tabpane" id="pane-bible">
       <div class="field">
+        <label class="cap" for="preacherSel">Проповідник</label>
+        <div class="row"><select id="preacherSel"></select><button id="btnPreachers" class="icon-btn bordered" title="Профілі проповідників: ім’я і переклад"><i data-i="edit"></i></button></div>
+      </div>
+      <div class="field">
         <label class="cap">Переклад</label>
-        <div class="row"><select id="bibleSel"></select><button id="btnBibleImport" class="icon-btn bordered" title="Додати свій переклад: JSON, XML Zefania, USFX, OSIS або текст VPL"><i data-i="plus"></i></button></div>
+        <div class="row"><select id="bibleSel"></select><button id="btnBibleImport" class="icon-btn bordered" title="Додати свої переклади, можна кілька файлів разом: JSON, XML Zefania, USFX, OSIS або текст VPL"><i data-i="plus"></i></button></div>
+        <div class="note hidden" id="preacherNote"><span id="preacherNoteText"></span><div class="row"><button id="btnPreacherBack">Повернути</button><button id="btnPreacherKeep">Запам’ятати цей</button></div></div>
         <div class="note hidden" id="bibleNote"></div>
       </div>
       <div class="field">
@@ -69,7 +74,7 @@
           <input id="bibleRef" type="search" placeholder="Ів 3:16 · Мт 5 лагідні · так Бог полюбив світ" autocomplete="off">
           <button id="btnBibleGo" class="primary">Знайти</button>
         </div>
-        <div class="muted small" id="bibleHint">Можна писати своїми словами, з помилками, російською — шукаю в усіх перекладах. «Мт 5 лагідні» — шукає лише в 5-му розділі.</div>
+        <div class="muted small" id="bibleHint">Можна писати своїми словами, з помилками, російською. Спершу шукаю у вибраному перекладі, потім в інших. «Мт 5 лагідні» — шукає лише в 5-му розділі.</div>
       </div>
       <div class="bible-nav" id="bibleNav">
         <div class="subhead">Старий Заповіт</div>
@@ -346,6 +351,7 @@
     <div class="row">
       <input id="edTitle" type="text" placeholder="Назва пісні">
       <input id="edAuthor" type="text" placeholder="Автор або гурт (необов’язково)">
+      <input id="edBook" type="text" list="edBooks" placeholder="Збірник (необов’язково)" title="Виберіть збірник або напишіть назву нового. Порожньо — «Мої пісні»"><datalist id="edBooks"></datalist>
     </div>
     <div class="edgrid">
       <div class="edcol">
@@ -511,7 +517,7 @@
     <div class="dlg-head"><h2>Як користуватись Світильником</h2><button class="icon-btn" id="btnHelpClose" title="Закрити"><i data-i="x"></i></button></div>
     <div class="steps">
       <div class="step"><div class="num">1</div><div><b>Підключіть телевізор</b> кабелем HDMI. Світильник сам відкриє на ньому екран, а індикатор угорі праворуч стане <span class="pill green">зеленим</span>.</div></div>
-      <div class="step"><div class="num">2</div><div><b>Оберіть пісню</b> зліва або відкрийте вкладку <b>Біблія</b> й наберіть, наприклад, <i>Ів 3:16</i>.</div></div>
+      <div class="step"><div class="num">2</div><div><b>Оберіть пісню</b> зліва або відкрийте вкладку <b>Біблія</b> й наберіть, наприклад, <i>Ів 3:16</i>. Там само виберіть <b>проповідника</b>: показ і пошук перейдуть на його переклад.</div></div>
       <div class="step"><div class="num">3</div><div><b>Клацніть слайд</b> — він з’явиться праворуч у «Перегляді». Натисніть червону кнопку <b>«Показати на екрані»</b>, <kbd>Enter</kbd> або двічі клацніть слайд.</div></div>
       <div class="step"><div class="num">4</div><div>Далі натискайте <kbd><i data-i="arrow-right"></i></kbd> або <kbd>Пробіл</kbd>. <kbd>Esc</kbd> ховає слова (фон лишається), <kbd>B</kbd> вимикає екран повністю.</div></div>
       <div class="step"><div class="num">5</div><div><b>Свій текст</b> — вкладка «Текст»: напишіть оголошення чи будь-які слова й натисніть «Показати».</div></div>
@@ -558,11 +564,23 @@
   </div>
 </div>
 
+<!-- Профілі проповідників -->
+<div class="modal hidden" id="preachModal">
+  <div class="dialog small wide">
+    <div class="dlg-head"><h2>Проповідники</h2><button class="icon-btn" id="btnPreachClose" title="Закрити (Esc)"><i data-i="x"></i></button></div>
+    <div class="muted small">Запишіть, хто з якого перекладу читає. Під час служіння виберіть проповідника у вкладці «Біблія» — показ і пошук перейдуть на його переклад.</div>
+    <ul class="list preachers" id="preachList"></ul>
+    <label class="cap" for="preachName">Новий профіль</label>
+    <div class="row"><input id="preachName" type="text" maxlength="80" placeholder="Ім’я проповідника" autocomplete="off"><select id="preachBible" aria-label="Переклад"></select><button id="btnPreachAdd" class="primary"><i data-i="plus"></i>Додати</button></div>
+  </div>
+</div>
+
 <!-- Універсальне вікно питання -->
 <div class="modal hidden" id="askModal">
   <div class="dialog small">
     <h2 id="askTitle"></h2>
     <div id="askText" class="muted"></div>
+    <select id="askSelect" class="hidden"></select>
     <input id="askInput" type="text" class="hidden">
     <textarea id="askArea" class="hidden" rows="7"></textarea>
     <div class="row end" id="askButtons"></div>

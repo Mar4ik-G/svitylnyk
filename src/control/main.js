@@ -7,6 +7,7 @@ import { ask, bindDialogs, toast } from './dialogs.js';
 import { normalizeData, SAMPLE_SONG } from './data.js';
 import { bindBible, fillBibles } from './bible.js';
 import { bindBibleSearch } from './bible-search.js';
+import { bindPreachers } from './preachers.js';
 import { loadItem } from './items.js';
 import { renderSlides } from './slides.js';
 import { bindLive, renderMonitors, sendLive } from './live.js';
@@ -48,7 +49,7 @@ async function init() {
   if (!app.bibleList.find(b => b.id === app.data.settings.bibleId)) app.data.settings.bibleId = (app.bibleList.find(b => b.id.includes('uk_ohienko')) || app.bibleList[0]).id;
 
   applyUiTheme(); applyColumns(); fillBibles();
-  for (const bind of [bindTabs, bindSongs, bindSongEditor, bindFileDrop, bindPins, bindPlans, bindBible, bindBibleSearch, bindTexts, bindMedia, bindPhotoTools, bindVideoBar, bindSpecial,
+  for (const bind of [bindTabs, bindSongs, bindSongEditor, bindFileDrop, bindPins, bindPlans, bindBible, bindBibleSearch, bindPreachers, bindTexts, bindMedia, bindPhotoTools, bindVideoBar, bindSpecial,
     bindPres, bindBiblePick, bindMusic, bindLive, bindClicker, bindKeyboard, bindTv, bindStyle, bindGutters, bindDialogs, bindHelp, bindStats, bindInvites, bindRemote, bindListen]) bind();
   renderSongList();
   renderPlans();

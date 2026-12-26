@@ -48,7 +48,16 @@ function syncVideo() {
   else if (wasPlaying) { wasPlaying = false; play(); }
 }
 
-window.api.onRender(s => { state = s; draw(true); syncVideo(); tick(); });
+// Повільний показ записуємо в журнал: за ним видно, чи встигає цей комп'ютер
+let slowLogged = 0;
+function watchSpeed() {
+  const t = performance.now();
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const ms = Math.round(performance.now() - t);
+    if (ms > 250 && Date.now() - slowLogged > 60000) { slowLogged = Date.now(); window.api.log(`Повільний показ: ${ms} мс, фон: ${state.style && state.style.bgImage ? 'фото' : 'колір'}, екран ${innerWidth}×${innerHeight}`); }
+  }));
+}
+window.api.onRender(s => { state = s; draw(true); syncVideo(); tick(); watchSpeed(); });
 window.api.onVideoCmd(c => {
   if (!video || !c) return;
   switch (c.cmd) {

@@ -1,7 +1,7 @@
 // Зв'язок із потоком пошуку в Біблії (src/workers/bible.js).
 import { app } from './state.js';
 
-export const bibleUrl = id => 'svmedia://bible/' + encodeURIComponent(id);
+export const bibleUrl = id => `svmedia://bible/${encodeURIComponent(id)}?${(app.bibleList.find(b => b.id === id) || {}).v || 0}`;
 
 class Thread {
   constructor() { this.worker = null; this.waiting = new Map(); this.seq = 0; this.list = ''; }
@@ -24,7 +24,7 @@ class Thread {
   }
   call(op, args) {
     if (!this.worker) this.start();
-    const list = app.bibleList.map(b => ({ ...b, url: bibleUrl(b.id) })), key = list.map(b => b.id).join();
+    const list = app.bibleList.map(b => ({ ...b, url: bibleUrl(b.id) })), key = list.map(b => b.url).join();
     if (key !== this.list) { this.list = key; this.send('setList', list).catch(() => {}); }
     return this.send(op, args);
   }

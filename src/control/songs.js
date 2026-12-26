@@ -3,17 +3,15 @@ import { app } from './state.js';
 import { $, esc, layoutVariants, on } from './util.js';
 import { save } from './saving.js';
 import { loadItem } from './items.js';
-import { pickSongbooks } from './songbooks.js';
+import { bookCounts, pickSongbooks, showBooksManager } from './songbooks.js';
 import { openEditor } from './song-editor.js';
 import { isPinned, togglePin } from './pins.js';
 
 const MY_SONGS = '__mine__';
 export function renderBookSel() {
-  const books = {};
-  for (const x of app.data.songs) if (x.book) books[x.book] = (books[x.book] || 0) + 1;
-  const names = Object.keys(books).sort((a, b) => a.localeCompare(b, 'uk'));
+  const books = Object.fromEntries(bookCounts()), names = Object.keys(books);
   const sel = $('bookSel');
-  sel.classList.toggle('hidden', !names.length);
+  $('bookRow').classList.toggle('hidden', !names.length);
   if (!names.length) { app.data.settings.bookFilter = ''; return; }
   if (app.data.settings.bookFilter && app.data.settings.bookFilter !== MY_SONGS && !books[app.data.settings.bookFilter]) app.data.settings.bookFilter = '';
   const mine = app.data.songs.length - Object.values(books).reduce((a, b) => a + b, 0);
@@ -95,6 +93,7 @@ export function bindSongs() {
   on('songList', 'ondblclick', e => { const id = songAt(e); if (id) openEditor(id); });
   on('btnNewSong', 'onclick', () => openEditor(null));
   on('btnImportBook', 'onclick', pickSongbooks);
+  on('btnBooks', 'onclick', showBooksManager);
   on('bookSel', 'onchange', e => { app.data.settings.bookFilter = e.target.value; save(); renderSongList(); });
   on('btnEdit', 'onclick', () => { if (app.current && app.current.type === 'song') openEditor(app.current.id); });
 }

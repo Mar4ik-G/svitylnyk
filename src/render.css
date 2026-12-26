@@ -3,6 +3,13 @@
 .sv-bg { background-size: cover; background-position: center; }
 .sv-dim { background: #000; transition: opacity .3s, background-color .3s; }
 .sv-vig { pointer-events: none; }
+/* готова картинка фону (render.js, flatBackground) замість фото, затемнення й віньєтки */
+.sv-flat { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+.sv-flatted > .sv-flat { display: block; }
+.sv-flatted > .sv-bg, .sv-flatted > .sv-dim, .sv-flatted > .sv-vig { display: none; }
+/* на телевізорі фон і слова — окремі шари: зміна слів не зачіпає фон */
+.sv-own > .sv-flat { will-change: transform; }
+.sv-own > .sv-layer { will-change: opacity; }
 .sv-black { background: #000; opacity: 0; transition: opacity .35s; pointer-events: none; }
 .sv-layer { display: flex; flex-direction: column; box-sizing: border-box; transition: opacity .35s ease; }
 .sv-text { white-space: pre-line; overflow-wrap: break-word; max-width: 100%; }

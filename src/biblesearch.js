@@ -101,8 +101,11 @@
     return c;
   }
 
+  const OWN = 0.35;   // на стільки точнішим має бути чужий збіг, щоб стати перед своїми; більше — вже гірше знаходяться цитати
+
   /**
-   * Пошук. bibles — [{ id, bible, lxxPsalms }], перший — переклад для показу.
+   * Пошук. bibles — [{ id, bible, lxxPsalms }], перший — переклад для показу: його збіги йдуть першими.
+   * Перед ними стає лише те місце, яке в іншому перекладі збіглося помітно точніше: цитату могли читати з нього.
    * scope — { book, chapter } (обидва з 0/1 як у даних: book — індекс, chapter — номер з 1) або null.
    * prefer — індекс книги, якій трохи надати перевагу (якщо назвали лише книгу).
    */
@@ -125,7 +128,9 @@
         if (id === bibles[0].id) best.get(key).own = true;
       }
     }
-    const results = [...best.values()].sort((a, b) => b.score - a.score || a.b - b.b || a.c - b.c || a.v - b.v).slice(0, limit);
+    const found = [...best.values()], top = found.reduce((m, x) => x.own ? Math.max(m, x.score) : m, 0);
+    const group = x => x.own ? 1 : x.score > top + OWN ? 0 : 2;   // помітно точніші чужі → свої → решта
+    const results = found.sort((a, b) => group(a) - group(b) || b.score - a.score || a.b - b.b || a.c - b.c || a.v - b.v).slice(0, limit);
     return { words: Q.words, stems: Q.stems, results };
   }
 

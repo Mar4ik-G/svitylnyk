@@ -22,6 +22,8 @@ function start() {
   if (!process.env.SV_NO_OUTPUT) windows.openOutput();    // тести без вікна екрана
   require('./menu')();
   windows.watchDisplays();
+  // без відеокарти все малює процесор — на слабкому ноутбуці це перша причина затримок
+  app.once('gpu-info-update', () => { const g = app.getGPUFeatureStatus(); log('Відеокарта:', g.gpu_compositing, '· відео:', g.video_decode); });
   // не даємо комп’ютеру вимкнути екран або заснути під час служіння
   try { powerSaveBlocker.start('prevent-display-sleep'); } catch (e) { log('powerSave', e); }
   if (process.env.SV_TEST_FILE) runTest();

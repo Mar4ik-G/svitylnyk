@@ -56,6 +56,11 @@ const bo = BI.parse('CUV23.json', JSON.stringify([
 check('bolls.life: Ів 3:16 без виносок і тегів', v(bo, 42, 3, 16) === 'Бо так Бог полюбив світ, що дав [Свого] Сина.');
 check('bolls.life: Пс 23:1', v(bo, 18, 23, 1) === 'Псалом Давида. ГОСПОДЬ — мій Пастир.');
 check('bolls.life: назва, ліцензія, 66 книг', /Сучасний/.test(bo.name) && /©/.test(bo.license) && bo.books.length === 66);
+const many = (t, extra = {}) => Array.from({ length: 25 }, (_, i) => ({ translation: t, book: 40, chapter: 5, verse: i + 1, text: 'вірш ' + (i + 1), ...extra }));
+const um = BI.parse('UMT.json', JSON.stringify(many('UMT').filter(r => r.verse !== 4)));
+check('UMT: назва й позначка, що вірші об’єднано', um.name === 'Свята Біблія: Сучасною мовою' && um.merged && !v(um, 39, 5, 4));
+const ge = BI.parse('SYNOD-Gece.json', JSON.stringify([{ translation: 'SYNOD', book: 1, chapter: 2, verse: 4, text: '`Господь` Бог создал' }, ...many('SYNOD', { gece_headings: [] })]));
+check('Синодальний (Гёце): своя назва, без розмітки «`»', /Гёце/.test(ge.name) && !ge.merged && v(ge, 0, 2, 4) === 'Господь Бог создал');
 
 // 5. Нумерація псалмів
 const lxxBooks = BI.UK_NAMES.map(n => ({ name: n, chapters: [] }));

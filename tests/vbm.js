@@ -43,7 +43,7 @@ module.exports = async ({ control, quitSafely, output }) => {
   await js(`closeEditor(true);`);
   // видалення збірника
   await js(`window.__auto = setInterval(() => { if (!$('askModal').classList.contains('hidden')) [...$('askButtons').children].find(b => b.textContent === 'Видалити').click(); }, 50); showBooksManager();`);
-  await js(`[...$('listBody').querySelectorAll('li')].find(li => li.innerText.includes('Великий збірник')).querySelector('button').click();`);
+  await js(`[...$('listBody').querySelectorAll('li')].find(li => li.innerText.includes('Великий збірник')).querySelector('button.danger').click();`);
   await sleep(500);
   check('Видалення цілого збірника', (await js(`return data.songs.filter(s => s.book === 'Великий збірник').length`)) === 0);
   check('Помилок у пульті немає', (await js('return window.__errCount || 0')) === 0);

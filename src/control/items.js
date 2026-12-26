@@ -40,16 +40,21 @@ export async function buildSlides(item) {
   const verses = book.chapters[item.ch - 1] || [];
   return {
     title: `${book.name} ${item.ch}`, sub: bible.name,
-    slides: verses.map((t, i) => ({ label: String(i + 1), text: (t && t.trim()) || '(у цьому перекладі вірша немає)', kind: 'bible', verse: i + 1, ref: `${book.name} ${item.ch}:${i + 1}`, missing: noVerse(t) }))
+    slides: verses.map((t, i) => ({ label: String(i + 1), text: (t && t.trim()) || (bible.merged ? '(у цьому перекладі — разом із попереднім віршем)' : '(у цьому перекладі вірша немає)'), kind: 'bible', verse: i + 1, ref: `${book.name} ${item.ch}:${i + 1}`, missing: noVerse(t), inPrev: !!bible.merged && noVerse(t) }))
   };
 }
 export const isGap = s => !!s && s.kind === 'bible' && !!s.missing;
 export function skipGaps(list, i, dir) { while (isGap(list[i])) i += dir; return i; }
-// вибрано порожній вірш — у перегляд ставимо наступний із текстом (якщо далі такого немає, лишаємо як є)
+// куди перейти з порожнього вірша: до наступного з текстом, а якщо переклад об'єднав його з попереднім — до попереднього
+export function fromGap(i) {
+  const back = app.slides[i].inPrev ? skipGaps(app.slides, i, -1) : -1;
+  return back >= 0 ? back : skipGaps(app.slides, i, 1);
+}
+// вибрано порожній вірш — у перегляд ставимо той, де є текст (якщо такого немає, лишаємо як є)
 export function fixSelGap() {
   if (app.sel < 0 || !isGap(app.slides[app.sel])) return;
-  const k = skipGaps(app.slides, app.sel, 1); if (k >= app.slides.length) return;
-  app.selEnd = Math.max(k, app.selEnd); app.sel = k;
+  const k = fromGap(app.sel); if (k >= app.slides.length) return;
+  app.selEnd = k < app.sel && app.selEnd === app.sel ? k : Math.max(k, app.selEnd); app.sel = k;
 }
 export async function loadItem(item, opts = {}) {
   const b = await buildSlides(item);

@@ -27,23 +27,24 @@ function list() {
   const names = (dir, kind) => { try { return fs.readdirSync(dir).filter(f => f.endsWith('.json')).map(f => `${kind}:${f}`); } catch { return []; } };
   const rank = id => { const i = ORDER.findIndex(o => id.includes(o)); return i < 0 ? 99 : i; };
   return [...names(builtinBibles, 'builtin'), ...names(userBibles(), 'user')].sort((x, y) => rank(x) - rank(y)).map(id => {
-    let d = { name: '', lxx: false };
-    try { d = describe(fileOf(id)); } catch {}
+    let d = { name: '', lxx: false }, v = 0;
+    try { d = describe(fileOf(id)); v = Math.round(fs.statSync(fileOf(id)).mtimeMs); } catch {}
     const name = d.name || id;
     // Псалми за Септуаґінтою: Синодальний і переклади, які імпорт позначив numbering: 'lxx'
-    return { id, name, lxx: d.lxx || /synodal/i.test(id) || /синодал/i.test(name) };
+    return { id, name, v, lxx: d.lxx || /synodal/i.test(id) || /синодал/i.test(name) };
   });
 }
-/** Додати переклад із файлу → id */
+/** Додати переклад із файлу → { id, name, replaced }. Той самий переклад не дублюємо, а оновлюємо: id лишається, тож плани й профілі працюють. */
 function add(file) {
   if (fs.statSync(file).size > MAX) throw new Error('файл завеликий для перекладу Біблії');
   const bible = require(src('bibleimport.js')).parse(path.basename(file), fs.readFileSync(file, 'utf8'));
   fs.mkdirSync(userBibles(), { recursive: true });
   const base = path.basename(file).replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N}_ .-]+/gu, '_').slice(0, 60) || 'bible';
-  let name = base + '.json', k = 2;
-  while (fs.existsSync(path.join(userBibles(), name))) name = `${base}-${k++}.json`;
+  const same = list().find(b => b.id.startsWith('user:') && b.name === bible.name);
+  let name = same ? same.id.slice(5) : base + '.json', k = 2;
+  while (!same && fs.existsSync(path.join(userBibles(), name))) name = `${base}-${k++}.json`;
   files.writeSync(path.join(userBibles(), name), JSON.stringify(bible));
-  return 'user:' + name;
+  return { id: 'user:' + name, name: bible.name, replaced: !!same };
 }
 
 module.exports = { list, fileOf, add };

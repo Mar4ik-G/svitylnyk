@@ -67,7 +67,7 @@ export async function smartBible(raw, enter) {
   const r = await runBibleSearch(p.q, p.scope);
   if (seq !== bibleSearchSeq) return;
   const scopeName = p.scope ? `${names[p.scope.book]} ${p.scope.chapter}` : '';
-  $('bibleHint').textContent = r.changedLayout ? `Шукаю «${r.used}» (інша розкладка клавіатури)` : p.scope ? `Шукаю лише в: ${scopeName}` : 'Шукаю в усіх перекладах. Найкращий збіг — першим.';
+  $('bibleHint').textContent = r.changedLayout ? `Шукаю «${r.used}» (інша розкладка клавіатури)` : p.scope ? `Шукаю лише в: ${scopeName}` : `Спершу — ${bible.name}, далі інші переклади.`;
   const box = $('bibleResults');
   box.innerHTML = r.results.length
     ? `<li class="day">${p.scope ? `У ${esc(scopeName)}: ` : ''}знайдено ${r.results.length}${r.results.length >= 60 ? '+' : ''} · Enter — перший</li>`
@@ -122,7 +122,7 @@ export function bindBibleSearch() {
   on('bibleRef', 'onkeydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(bibleSearchTimer); smartBible(e.target.value, true); } });
   on('bibleRef', 'oninput', e => {
     clearTimeout(bibleSearchTimer);
-    if (!e.target.value.trim()) { $('bibleHint').textContent = 'Можна писати своїми словами, з помилками, російською — шукаю в усіх перекладах. «Мт 5 лагідні» — шукає лише в 5-му розділі.'; showBooks(); return; }
+    if (!e.target.value.trim()) { $('bibleHint').textContent = 'Можна писати своїми словами, з помилками, російською. Спершу шукаю у вибраному перекладі, потім в інших. «Мт 5 лагідні» — шукає лише в 5-му розділі.'; showBooks(); return; }
     bibleSearchTimer = setTimeout(() => smartBible(e.target.value, false), 320);
   });
   on('bibleRef', 'onfocus', () => warmBibleSearch());

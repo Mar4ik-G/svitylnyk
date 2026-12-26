@@ -7,7 +7,7 @@ export SV_LOGS="${SV_LOGS:-$(mktemp -d)}"; mkdir -p "$SV_LOGS"
 if [ -z "$SV_FIXTURES" ]; then export SV_FIXTURES="$SV_LOGS/fixtures"; node tests/fixtures.js "$SV_FIXTURES" || exit 1; fi
 
 UNIT="bibletext-unit bibleimport-unit presorder-unit quotes-unit speechref-unit"
-APP="monkey stress music remote-modes photo media remote-pres presbible biblefind pres remote presorder remote-sync style pins vbm dbl autotitle versegap"   # найдовші — першими
+APP="monkey stress music remote-modes photo media remote-pres presbible biblefind pres remote presorder remote-sync style pins vbm dbl autotitle versegap songbooks preachers bgflat"   # найдовші — першими
 [ $# -gt 0 ] && { UNIT=""; APP="$*"; }
 
 one() {
@@ -15,7 +15,7 @@ one() {
   case $t in
     *-unit) node "tests/$t.js" > "$log" 2>&1; rc=$? ;;
     *)
-      flags="--no-sandbox"; [ "$(uname)" = Linux ] && flags="$flags --disable-gpu"
+      flags="--no-sandbox --force-color-profile=srgb"; [ "$(uname)" = Linux ] && flags="$flags --disable-gpu"
       SV_TEST=1 SV_PHASE=1 SV_USERDATA="$ud" SV_TEST_FILE="$PWD/tests/$t.js" ./node_modules/.bin/electron . $flags > "$log" 2>&1 & pid=$!
       ( sleep "${SV_LIMIT:-240}"; kill $pid 2>/dev/null ) >/dev/null 2>&1 & guard=$!
       wait $pid; rc=$?; kill $guard 2>/dev/null; wait $guard 2>/dev/null

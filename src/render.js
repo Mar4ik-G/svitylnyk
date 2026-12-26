@@ -90,7 +90,7 @@
     if (!stage) {
       stage = document.createElement('div');
       stage.className = 'sv-stage';
-      stage.innerHTML = '<div class="sv-bg"></div><div class="sv-dim"></div><div class="sv-vig"></div><div class="sv-layer sv-a"></div><div class="sv-layer sv-b"></div><div class="sv-black"></div>';
+      stage.innerHTML = '<div class="sv-bg"></div><div class="sv-dim"></div><div class="sv-vig"></div><canvas class="sv-flat"></canvas><div class="sv-layer sv-a"></div><div class="sv-layer sv-b"></div><div class="sv-black"></div>';
       container.appendChild(stage);
       stage._front = 'a';
     }
@@ -245,6 +245,49 @@
     }
   }
 
+  // ---- Готовий фон ----
+  // Фото з розмиттям і затемненням малюємо один раз у картинку розміром з екран. Далі телевізор лише накладає на неї слова:
+  // без цього слабкий комп'ютер зменшував би велике фото на кожному слайді, і слова з'являлися б із затримкою.
+  const BG_KEYS = ['bgImage', 'bgColor', 'bgDim', 'bgDimColor', 'bgBlur', 'bgSaturate', 'bgVignette'];
+  const moves = u => /\.(gif|webp)$/i.test(u.slice(-6)) || /^data:image\/(gif|webp)/i.test(u.slice(0, 20));   // може бути анімацією — лишаємо браузеру
+  function flatBackground(stage, st, W, H, px, wait = 250) {
+    const cv = stage.querySelector('.sv-flat'), look = JSON.stringify(BG_KEYS.map(k => st[k])) + W + 'x' + H, key = look + '@' + Math.round(W * px);
+    if (stage._flatKey === key) return;
+    if (stage._flatLook !== look) stage.classList.remove('sv-flatted');   // поки готуємо нову картинку, фон показує CSS — на вигляд те саме
+    stage._flatKey = key; stage._flatLook = look;
+    clearTimeout(stage._flatTimer);
+    if (!st.bgImage || moves(st.bgImage) || !(W * px >= 1)) { cv.width = cv.height = 1; return; }
+    stage._flatTimer = setTimeout(async () => {   // повзунок ще рухають — чекаємо, доки зупиниться
+      try {
+        const img = new Image(); img.src = st.bgImage; await img.decode();
+        if (stage._flatKey !== key) return;
+        drawFlat(cv, img, st, W, H, px);
+        stage.classList.add('sv-flatted');
+      } catch (e) { console.warn('фон', e); }   // не вийшло — лишається фон через CSS
+    }, wait);
+  }
+  function drawFlat(cv, img, st, W, H, px) {
+    cv.width = Math.round(W * px); cv.height = Math.round(H * px);
+    // пам'ять процесора, а не відеокарти: після збою драйвера картинка не зникне
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    g.scale(cv.width / W, cv.height / H);
+    g.fillStyle = st.bgColor; g.fillRect(0, 0, W, H);
+    const k = H / 1080, blur = clamp(st.bgBlur, 0, 60, 0) * k, sat = clamp(st.bgSaturate, 0, 200, 100), m = blur ? Math.ceil(blur * 3) : 0;
+    const w = W + 2 * m, h = H + 2 * m, z = Math.max(w / img.naturalWidth, h / img.naturalHeight), iw = img.naturalWidth * z, ih = img.naturalHeight * z;
+    g.imageSmoothingQuality = 'high';
+    g.filter = [blur ? `blur(${(blur * px).toFixed(1)}px)` : '', sat !== 100 ? `saturate(${sat}%)` : ''].join(' ').trim() || 'none';
+    g.drawImage(img, (W - iw) / 2, (H - ih) / 2, iw, ih);
+    g.filter = 'none';
+    g.globalAlpha = clamp(st.bgDim, 0, 1, 0); g.fillStyle = st.bgDimColor || '#000'; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+    const v = clamp(st.bgVignette, 0, 100, 0) / 100;
+    if (v) {
+      g.translate(W / 2, H / 2); g.scale(W / 2, H / 2);
+      const r = g.createRadialGradient(0, 0, 0.45, 0, 0, 1.35);
+      r.addColorStop(0, rgba(st.bgDimColor, 0)); r.addColorStop(1, rgba(st.bgDimColor, v.toFixed(2)));
+      g.fillStyle = r; g.fillRect(-1, -1, 2, 2);
+    }
+  }
+
   // фон, затемнення й віньєтка — лише коли змінився вигляд, а не на кожен слайд
   function paintBackground(stage, st, H) {
     const bg = stage.querySelector('.sv-bg');
@@ -271,14 +314,17 @@
     const stage = ensureStage(container, W, H);
     container.__svLast = [state, opts];
     ensureFont(st, () => { stage._styleKey = null; const [s2, o2] = container.__svLast || []; render(container, s2, { ...(o2 || {}), animate: false }); });
+    let s = 1;
     if (opts.scaleTo) {
-      const s = opts.scaleTo.clientWidth / W;
+      s = opts.scaleTo.clientWidth / W;
       stage.style.transform = `scale(${s})`;
       stage.style.transformOrigin = '0 0';
       opts.scaleTo.style.height = H * s + 'px';
     }
     const styleKey = JSON.stringify(st) + W + 'x' + H;
     if (stage._bgKey !== styleKey) { stage._bgKey = styleKey; paintBackground(stage, st, H); }
+    stage.classList.toggle('sv-own', !!opts.player);
+    flatBackground(stage, st, W, H, s * (window.devicePixelRatio || 1));
     stage.querySelector('.sv-black').style.opacity = state && state.mode === 'black' ? 1 : 0;
 
     const slide = state && state.mode === 'text' ? frameOf(state.slide) : null;

@@ -8,7 +8,7 @@ const cache = new Map();    // id → { id, bible, lxxPsalms }
 let quotes = null;
 
 async function load(b) {
-  if (!cache.has(b.id)) cache.set(b.id, { id: b.id, bible: await (await fetch(b.url)).json(), lxxPsalms: b.lxx });
+  if (!cache.has(b.id)) cache.set(b.id, { id: b.id, url: b.url, bible: await (await fetch(b.url)).json(), lxxPsalms: b.lxx });
   return cache.get(b.id);
 }
 // переклад для показу — першим; зіпсований чи видалений файл не заважає решті
@@ -44,7 +44,7 @@ async function quote({ text, before }) {
   return text ? QuoteIndex.suggest(quotes, text, before).map(x => ({ b: x.b, c: x.c, v: x.v })) : [];
 }
 
-const OPS = { search, warm, quote, setList(l) { list = l; quotes = null; for (const id of cache.keys()) if (!l.some(b => b.id === id)) cache.delete(id); } };
+const OPS = { search, warm, quote, setList(l) { list = l; quotes = null; for (const id of cache.keys()) if (!l.some(b => b.id === id && b.url === cache.get(id).url)) cache.delete(id); } };   // url містить час зміни файлу
 let queue = Promise.resolve();   // по черзі: індекс не будується двічі
 onmessage = ({ data: { id, op, args } }) => {
   queue = queue.then(async () => {
