@@ -72,7 +72,7 @@
   function push(view) { stack[tab].push(view); render(true); }
   function pop() { stack[tab].pop(); render(true); }
   function render(scrollTop) {
-    if (choosing) { renderChooser(); return; }
+    if (choosing) { document.body.classList.remove('pres'); renderChooser(); return; }
     if (!S) { $('view').innerHTML = '<div class="hint">З’єднуюсь із Світильником…</div>'; return; }
     const top = stack[tab][stack[tab].length - 1];
     const v = $('view'), keep = v.scrollTop;
@@ -80,8 +80,27 @@
     else if (top && top.chapters) renderChapters(top);
     else if (top) renderItem(top);
     else ({ now: renderNow, songs: renderSongs, bible: renderBible, media: renderMedia, more: renderMore, preach: renderPreach })[tab]();
+    // поки на екрані презентація з нотатками, екран угорі менший, а нотатки займають решту
+    const pres = !!$('presenter') || (tab === 'now' && !stack.now.length && !!S.presenter);
+    if (document.body.classList.contains('pres') !== pres) { document.body.classList.toggle('pres', pres); setTimeout(drawScreen, 220); }
     v.scrollTop = scrollTop ? 0 : keep;
+    const note = $('pBody'), sel = top && top.read && scrollTop && v.querySelector('.sel');
+    if (note && note.dataset.k === noteAt.k) note.scrollTop = noteAt.top;
+    if (sel) sel.scrollIntoView({ block: 'center' });
   }
+  // довгу нотатку гортають — після оновлення з комп'ютера лишаємось на тому ж рядку
+  let noteAt = { k: '', top: 0 };
+  $('view').addEventListener('scroll', e => { if (e.target.id === 'pBody') noteAt = { k: e.target.dataset.k, top: e.target.scrollTop }; }, true);
+  // розмір тексту нотаток і віршів, свій на кожному пристрої
+  const SIZES = [0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2];
+  let size = SIZES.includes(+store.get('svRead')) ? +store.get('svRead') : 1;
+  const applySize = () => document.body.style.setProperty('--rs', size);
+  const sizeBtns = () => `<button class="rbtn" data-size="-1" aria-label="Менший текст">A−</button><button class="rbtn" data-size="1" aria-label="Більший текст">A+</button>`;
+  $('view').addEventListener('click', e => {
+    const b = e.target.closest('[data-size]'); if (!b) return;
+    size = SIZES[Math.max(0, Math.min(SIZES.length - 1, SIZES.indexOf(size) + +b.dataset.size))]; store.set('svRead', size); applySize();
+  });
+  applySize();
   let lastLiveKey = null, lastLiveRev = null, lastSig = '';
   function onState() {
     drawTop(); drawScreen();
@@ -119,7 +138,7 @@
       const inner = s.th ? `<img loading="lazy" src="${esc(s.th)}" alt="">` : `<div class="txt">${esc(s.t || s.l)}</div>`;
       return `<button class="tile${on ? ' live' : ''}${s.skip ? ' skip' : ''}" data-i="${i}">${inner}<span class="num">${s.no === 0 ? ic('book') : s.no != null ? s.no : i + 1}</span>${s.k === 'video' ? `<span class="kind">${ic('video')}</span>` : ''}${s.n ? `<span class="kind note" title="${esc(s.n)}">${ic('message')}</span>` : ''}</button>`;
     }).join('')}</div>`;
-    return `<div class="slides${o.item.type === 'bible' ? ' bible' : ''}">${o.slides.map((s, i) => {
+    return `<div class="slides${o.item.type === 'bible' ? ' bible' : ''}${o.read ? ' read' : ''}">${o.slides.map((s, i) => {
       const on = lr && i >= lr[0] && i <= lr[1];
       const isSel = !on && sel && i >= sel[0] && i <= sel[1];
       return `<button class="sl${on ? ' live' : ''}${isSel ? ' sel' : ''}${s.miss ? ' miss' : ''}" data-i="${i}"><span class="n">${o.item.type === 'bible' ? esc(s.l) : i + 1}</span><span class="b">${s.l && o.item.type !== 'bible' ? `<div class="l">${esc(s.l)}</div>` : ''}<div class="t">${esc(s.t)}</div></span></button>`;
@@ -127,22 +146,23 @@
   }
   function renderItem(o) {
     const grid = o.item.type === 'pres' || o.item.type === 'media';
-    let h = `<div class="bar"><button class="back" id="bBack">${ic('chev-left')}Назад</button><div class="bt"><b>${esc(o.title)}</b>${o.sub ? `<span>${esc(o.sub)}</span>` : ''}</div></div>`;
+    let h = `<div class="bar${o.read ? ' stick' : ''}"><button class="back" id="bBack">${ic('chev-left')}Назад</button><div class="bt"><b>${esc(o.title)}</b>${o.sub ? `<span>${esc(o.sub)}</span>` : ''}</div></div>`;
     if (o.item.type === 'bible') {
       h += `<div class="btns" style="margin-bottom:10px">`;
-      if (o.sel) h += `<button class="btn primary grow" id="bShowSel">${ic('play')}Показати ${o.sel[0] === o.sel[1] ? 'вірш ' + (o.sel[0] + 1) : 'вірші ' + (o.sel[0] + 1) + '–' + (o.sel[1] + 1)}</button>`;
-      h += `<button class="btn" id="bChPrev">${ic('chev-left')}</button><button class="btn" id="bChNext">${ic('chev-right')}</button></div>`;
+      if (o.sel && !o.read) h += `<button class="btn primary grow" id="bShowSel">${ic('play')}Показати ${o.sel[0] === o.sel[1] ? 'вірш ' + (o.sel[0] + 1) : 'вірші ' + (o.sel[0] + 1) + '–' + (o.sel[1] + 1)}</button>`;
+      h += `<button class="btn" id="bChPrev" aria-label="Попередній розділ">${ic('chev-left')}</button><button class="btn" id="bChNext" aria-label="Наступний розділ">${ic('chev-right')}</button>${sizeBtns()}</div>`;
     }
     if (o.item.type === 'pres') h += presenterHtml(o.item);
     if (!o.slides.length) h += '<div class="hint">Тут порожньо</div>';
     else h += slidesHtml(o, grid);
-    if (o.item.type === 'bible' && o.slides.length) h += '<div class="hint" style="padding:14px">Натисніть на вірш — і він одразу з’явиться на екрані</div>';
+    if (o.item.type === 'bible' && o.slides.length) h += `<div class="hint" style="padding:14px">${o.read ? 'Це видно лише вам. На екрані нічого не змінюється.' : 'Натисніть на вірш — і він одразу з’явиться на екрані'}</div>`;
     $('view').innerHTML = h;
     $('bBack').onclick = pop;
-    $('view').querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const i = +b.dataset.i; show(o.item, i, i, (o.slides[i] || {}).u); });
+    bindPresenter();
+    if (!o.read) $('view').querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const i = +b.dataset.i; show(o.item, i, i, (o.slides[i] || {}).u); });
     if ($('bShowSel')) $('bShowSel').onclick = () => show(o.item, o.sel[0], o.sel[1]);
     if ($('bChPrev')) {
-      const go = async d => { const it = { ...o.item, ch: o.item.ch + d }; if (it.ch < 1) return; const r = await api({ cmd: 'open', item: it }); if (r && r.slides.length) { stack[tab][stack[tab].length - 1] = r; render(true); } };
+      const go = async d => { const it = { ...o.item, ch: o.item.ch + d }; if (it.ch < 1) return; const r = await api({ cmd: 'open', item: it }); if (r && r.slides.length) { stack[tab][stack[tab].length - 1] = { ...r, read: o.read }; render(true); } };
       $('bChPrev').onclick = () => go(-1); $('bChNext').onclick = () => go(1);
     }
     scrollToLive();
@@ -195,6 +215,7 @@
     if ($('vRestart')) $('vRestart').onclick = () => api({ cmd: 'video', action: 'restart' });
     if ($('vMute')) $('vMute').onclick = () => api({ cmd: 'video', action: 'mute' });
     if ($('bStop')) $('bStop').onclick = () => api({ cmd: 'stop' });
+    bindPresenter();
   }
   const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
@@ -202,12 +223,23 @@
   function presenterHtml(item) {
     const P = S.presenter;
     if (!P || S.live.key !== 'pres:' + item.id) return '';
-    const note = P.note ? `<div class="pnote">${esc(P.note)}</div>` : `<div class="pnote empty">До цього слайда нотатки немає. Додати її можна на комп’ютері: кнопка з хмаринкою на слайді.</div>`;
-    const nx = P.next;
-    const next = nx ? `<div class="pnext"><div class="pl">Далі</div>${nx.th ? `<div class="pth"><img src="${esc(nx.th)}" alt=""></div>` : `<div class="pth txt">${esc(nx.t || nx.l)}</div>`}<div class="pnl">${esc(nx.l)}</div>${nx.n ? `<div class="pnn">${esc(nx.n.split('\n')[0])}</div>` : ''}</div>`
-      : `<div class="pnext"><div class="pl">Далі</div><div class="pth txt">Це останній слайд</div></div>`;
-    return `<div class="presenter" id="presenter"><div class="pmain"><div class="pl">Нотатка · ${esc(P.label)}${P.total ? ` · ${P.pos} з ${P.total}` : ''}</div>${note}</div>${next}</div>`;
+    const nx = P.next, pl = P.place, full = store.get('svNotes') === '1';
+    const note = P.note ? `<div class="pnote">${esc(P.note)}</div>` : pl ? '' : `<div class="pnote empty">До цього слайда нотатки немає. Додати її можна на комп’ютері: кнопка з хмаринкою на слайді.</div>`;
+    const place = pl ? `<div class="pplace"><b>${esc(pl.ref)}</b><div class="pverse">${esc(pl.text)}</div><button class="btn" id="bRead">${ic('book')}Читати весь розділ</button></div>` : '';
+    const next = nx ? `<div class="pnext">${nx.th ? `<div class="pth"><img src="${esc(nx.th)}" alt=""></div>` : `<div class="pth txt">${ic('book')}</div>`}<div class="pnt"><div class="pl">Далі</div><b>${esc(nx.l)}</b>${nx.n || nx.t ? `<span>${esc((nx.n || nx.t).split('\n')[0])}</span>` : ''}</div></div>`
+      : `<div class="pnext"><div class="pnt"><div class="pl">Далі</div><b>Це останній слайд</b></div></div>`;
+    return `<div class="presenter" id="presenter"><div class="pmain"><div class="phead"><div class="pl">${pl ? (P.note ? 'Нотатка й місце' : 'Місце') : 'Нотатка · ' + esc(P.label)}${P.total ? ` · ${P.pos}/${P.total}` : ''}</div>${sizeBtns()}<button class="rbtn${full ? ' on' : ''}" id="bNotes" aria-label="${full ? 'Повернути слайди' : 'Нотатки на весь екран'}">${ic(full ? 'x' : 'maximize')}</button></div>
+      <div class="pbody" id="pBody" data-k="${esc(S.live.key + ':' + S.live.index)}">${note}${place}</div></div>${next}</div>`;
   }
+  function bindPresenter() {
+    if ($('bNotes')) $('bNotes').onclick = () => { buzz(); store.set('svNotes', store.get('svNotes') === '1' ? '' : '1'); applyNotes(); render(true); };
+    if ($('bRead')) $('bRead').onclick = async () => {
+      const pl = S.presenter && S.presenter.place; if (!pl) return;
+      const r = await api({ cmd: 'open', item: pl.item, sel: pl.sel });
+      if (r) push({ ...r, read: true });      // лише читати: дотик до вірша нічого не змінює на екрані
+    };
+  }
+  const applyNotes = () => document.body.classList.toggle('notes-full', store.get('svNotes') === '1');
 
   // ---------- вибір режиму ----------
   function setMode(m) {
@@ -421,6 +453,7 @@
   $('screen').onclick = () => setBig(!top.classList.contains('big'));
   try { if (localStorage.getItem('svBig')) top.classList.add('big'); } catch {}
   window.addEventListener('resize', () => drawScreen());
+  applyNotes();
   if (uiMode) setMode(uiMode); else applyMode();
   render(true);
   connect();

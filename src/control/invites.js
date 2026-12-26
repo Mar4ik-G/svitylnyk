@@ -10,9 +10,10 @@ import { canonFor, chFor, setPresNote } from './pres-slides.js';
 import { setTab } from './tabs.js';
 
 // Запрошення проповідників: створити посилання, побачити, що презентацію надіслано, прийняти її в бібліотеку.
-// data.invites: [{ id, link, url, speaker, title, exp, rev, gotRev, presId }]; rev — що є на сайті, gotRev — що вже прийнято.
+// data.invites: [{ id, link, url, speaker, title, exp, rev, gotRev, presId, added }]; rev — що є на сайті, gotRev — що вже прийнято.
+// added — посилання створили на іншому комп'ютері, а тут лише вставили: ключ не потрібен, і скасувати його звідси не можна.
 const cloudCfg = () => app.data.settings.cloud || {};
-const cfgOf = inv => ({ url: inv.url, key: cloudCfg().key });
+const cfgOf = inv => inv.added ? { url: inv.url } : { url: inv.url, key: cloudCfg().key };
 export let invBusy = null, invPolling = false;
 
 export function normalizeInvites(d) {
@@ -28,7 +29,7 @@ function renderInvites() {
     const sub = busy ? 'Завантажую…' : fresh ? (v.gotRev ? 'Проповідник надіслав зміни' : 'Презентація готова') : v.gotRev ? 'Прийнято' : 'Чекаємо на презентацію';
     return `<div class="inv${fresh ? ' fresh' : ''}" data-id="${v.id}"><span class="info"><span class="t">${esc(invName(v))}${v.speaker && v.title ? ` · ${esc(v.title)}` : ''}</span><span class="m">${sub}</span></span>
       ${fresh ? `<button class="primary" data-a="take" ${invBusy ? 'disabled' : ''}>Прийняти</button>` : '<button data-a="copy" title="Скопіювати посилання для проповідника">Посилання</button>'}
-      <button class="icon-btn" data-a="del" title="Скасувати посилання">${icon('x')}</button></div>`;
+      <button class="icon-btn" data-a="del" title="${v.added ? 'Прибрати зі списку' : 'Скасувати посилання'}">${icon('x')}</button></div>`;
   }).join('');
 }
 
@@ -101,7 +102,37 @@ async function acceptInvite(v) {
 
 async function copyInvite(v) { await api.writeClipboard(v.link); toast('Посилання скопійовано. Надішліть його проповіднику.'); }
 
+// Проповідь готували за посиланням з іншого комп'ютера: те саме посилання дає ті самі слайди, місця й нотатки.
+const LINK = /https?:\/\/[^\s#]+#([a-f0-9]{32})(?![a-f0-9])/i;
+async function addByLink() {
+  const clip = LINK.exec(await api.readClipboard().catch(() => '') || '');
+  const raw = await ask({ title: 'Додати за посиланням', text: 'Вставте посилання, за яким готували презентацію. Прийдуть ті самі слайди, місця з Біблії й нотатки.', input: clip ? clip[0] : '' });
+  if (!raw) return;
+  const m = LINK.exec(raw);
+  if (!m) { toast('Це не посилання на презентацію. Скопіюйте його повністю, разом із частиною після #', { err: true }); return; }
+  const id = m[1].toLowerCase();
+  let v = app.data.invites.find(x => x.id === id);
+  if (v && v.gotRev && v.gotRev >= (v.rev || 0) && app.data.presentations.some(p => p.id === v.presId)) {
+    await pollInvites();
+    if (v.gotRev >= v.rev) { await loadItem({ type: 'pres', id: v.presId }, { sel: 0 }); toast('Ця презентація вже є, відкриваю її'); return; }
+  }
+  if (!v) {
+    const url = new URL(m[0]).origin, r = await api.cloud('status', { url }, id);
+    if (!r.ok) { toast(r.error, { err: true }); return; }
+    if (!r.value || !Number.isFinite(r.value.exp)) { toast('Це посилання вже не діє', { err: true }); return; }
+    const s = r.value, txt = (t, n) => typeof t === 'string' ? t.slice(0, n) : '';
+    v = { id, link: `${url}/#${id}`, url, speaker: txt(s.speaker, 80), title: txt(s.title, 120), exp: s.exp, rev: s.sub ? s.sub.rev : 0, gotRev: 0, added: true };
+    app.data.invites.unshift(v); save(true); renderInvites();
+    if (!s.sub) { toast('Презентацію ще не надіслано. Щойно її надішлють, тут з’явиться «Прийняти».', { ms: 6000 }); return; }
+  }
+  await acceptInvite(v);
+}
+
 async function removeInvite(v) {
+  if (v.added) {
+    if (!await confirmAsk('Прибрати зі списку?', `Саме посилання діятиме далі.${v.gotRev ? ' Прийнята презентація лишиться у програмі.' : ''}`, 'Прибрати')) return;
+    app.data.invites = app.data.invites.filter(x => x !== v); save(); renderInvites(); return;
+  }
   if (!await confirmAsk('Скасувати посилання?', `${invName(v)} більше не зможе відкрити сторінку, а надіслане буде видалено із сайту.${v.gotRev ? ' Прийнята презентація лишиться у програмі.' : ''}`, 'Скасувати посилання')) return;
   const r = await api.cloud('remove', cfgOf(v), v.id);
   if (!r.ok && !/не діє/.test(r.error)) { toast(r.error, { err: true }); return; }
@@ -133,6 +164,7 @@ async function createInvite() {
 
 export function bindInvites() {
   $('btnInvite').onclick = guard(openInvite);
+  $('btnInviteAdd').onclick = guard(addByLink);
   $('invClose').onclick = $('invCancel').onclick = () => $('inviteModal').classList.add('hidden');
   $('invCreate').onclick = guard(createInvite);
   $('inviteModal').addEventListener('keydown', e => {

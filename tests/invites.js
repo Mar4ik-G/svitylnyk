@@ -75,6 +75,19 @@ module.exports = async ({ app, control }) => {
     await js(`await pollInvites(); $('inviteBox').querySelector('[data-a=take]').click()`);
     check('Нова версія прийнята, стара лишилась', await until(() => js(`return data.invites[0].gotRev === 2 && !invBusy && data.presentations.length === 2 && data.presentations[0].pages.length === 2 && data.presentations[0].name.endsWith('Нова назва') && data.presentations[1].name.endsWith('(попередня версія)')`), 30000));
 
+    // інший комп'ютер: сайт не підключено, посилання просто вставили
+    await js(`window.keep = { inv: data.invites, cloud: data.settings.cloud, n: data.presentations.length }; data.invites = []; data.settings.cloud = null; await api.writeClipboard('Ось: ' + ${JSON.stringify(link)}); $('btnInviteAdd').click()`);
+    check('Посилання з буфера вже в полі', await until(() => js(`return $('askInput').value === ${JSON.stringify(link)}`))); await sleep(200); await shot(control(), 'add-link');
+    await js(`[...$('askButtons').querySelectorAll('button')].pop().click()`);
+    check('За вставленим посиланням прийшла презентація', await until(() => js(`return data.invites.length === 1 && data.invites[0].added && data.invites[0].gotRev === 2 && !invBusy && data.presentations.length === keep.n + 1`), 30000));
+    const q = await js(`return { a: data.presentations[0], b: data.presentations[1] }`);
+    check('Ті самі місця, порядок і нотатки', JSON.stringify([q.a.inserts, q.a.order, q.a.notes]) === JSON.stringify([q.b.inserts, q.b.order, q.b.notes]) && q.a.inserts.length > 0, JSON.stringify([q.a.order, q.a.notes]));
+    await js(`$('btnInviteAdd').click()`); await sleep(300); await js(`[...$('askButtons').querySelectorAll('button')].pop().click()`); await sleep(1500);
+    check('Вдруге те саме посилання дубля не робить', await js(`return data.invites.length === 1 && data.presentations.length === keep.n + 1`));
+    await js(`$('inviteBox').querySelector('[data-a=del]').click()`); await sleep(200); await js(`[...$('askButtons').querySelectorAll('button')].pop().click()`); await sleep(300);
+    check('Прибрати зі списку: посилання на сайті живе', await js(`return data.invites.length === 0`) && (await fetch(URL0 + '/api/i/' + link.split('#')[1])).status === 200);
+    await js(`data.invites = keep.inv; data.settings.cloud = keep.cloud; await pollInvites(); data.invites[0].rev = 0; await pollInvites()`);
+
     const w2 = new BrowserWindow({ show: false, webPreferences: { backgroundThrottling: false, partition: 'other', offscreen: true } }); await w2.loadURL(link); const p2 = run(w2.webContents);
     check('На іншому пристрої відкривається надіслане', await until(() => p2(`return document.getElementById('name').value === 'Нова назва' && document.querySelectorAll('#list li').length === 4`)));
     const id = link.split('#')[1], f = (u, o) => fetch(URL0 + '/api' + u, o).then(r => r.status);

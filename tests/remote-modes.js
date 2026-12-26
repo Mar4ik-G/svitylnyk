@@ -64,6 +64,28 @@ module.exports = async ({ control, output, quitSafely }) => {
   await tj(`document.querySelector('#bNext').click()`); await sleep(900);
   check('Слайд без нотатки — підказка, де її додати', await tj(`return !!document.querySelector('.pnote.empty')`));
   await js(`goLive(0, 0)`); await sleep(600);
+  // нотатки мають бути великими: і на планшеті, і на телефоні, і коли екран угорі розгорнуто
+  const part = () => tj(`const h = q => document.querySelector(q).getBoundingClientRect().height; return { note: Math.round(h('.pmain')), scr: Math.round(h('#screen')), all: innerHeight, font: parseFloat(getComputedStyle(document.querySelector('.pnote')).fontSize) }`);
+  let m = await part(); check('Планшет: нотатки більші за екран угорі', m.note > m.all * 0.45 && m.font >= 24, JSON.stringify(m));
+  await tj(`document.querySelector('#btnMini').click()`); await sleep(500);
+  m = await part(); check('Планшет: розгорнутий екран не більший за чверть, нотатки видно', m.scr <= m.all * 0.25 && m.note > m.scr, JSON.stringify(m)); await shot('5-big');
+  tab.setSize(390, 700); await sleep(500);
+  m = await part(); check('Телефон: розгорнутий екран не більший за чверть', m.scr <= m.all * 0.25 && m.note >= 190, JSON.stringify(m)); await shot('6-phone-big');
+  await tj(`document.querySelector('#btnMini').click()`); await sleep(500);
+  m = await part(); check('Телефон: нотатки більші', m.note > m.all * 0.4 && m.font >= 22, JSON.stringify(m)); await shot('7-phone');
+  await tj(`document.querySelector('[data-size="1"]').click()`); check('А+ збільшує текст', (await part()).font > m.font);
+  await tj(`document.querySelector('#bNotes').click()`); await sleep(400);
+  m = await part(); check('Нотатки на весь екран', m.scr === 0 && m.note > m.all * 0.65, JSON.stringify(m)); await shot('8-phone-full');
+  await tj(`document.querySelector('#bNotes').click(); document.querySelector('[data-size="-1"]').click()`);
+  // місце з Біблії читають просто з телефона
+  await js(`const p = data.presentations.find(x => x.id === 'ptest'); p.inserts.push({ id: 'b1', bibleId: data.settings.bibleId, book: 42, ch: 3, v1: 16, v2: 18, joined: true, after: 2 }); p.order = []; await loadItem({ type: 'pres', id: 'ptest' }); const k = slides.findIndex(s => s.insId === 'b1'); goLive(k, k)`); await sleep(1200);
+  check('Місце на екрані: повний текст на телефоні', await tj(`return document.querySelector('.pverse').textContent.length > 250 && !document.querySelector('.pnote.empty')`)); await shot('9-phone-verse');
+  await tj(`document.querySelector('#bRead').click()`); await sleep(900);
+  check('«Читати весь розділ»: видно вірші 16–18', await tj(`const s = [...document.querySelectorAll('.read .sl.sel')], r = s[0].getBoundingClientRect(); return s.length === 3 && r.top > 0 && r.top < innerHeight && !document.querySelector('#bShowSel')`)); await shot('10-phone-read');
+  await tj(`document.querySelectorAll('.read .sl')[3].click()`); await sleep(500);
+  check('Дотик під час читання не змінює екран', await js(`return live.key === 'pres:ptest' && live.slide.text.length > 250`));
+  await tj(`document.querySelector('#bBack').click()`); await sleep(300); check('«Назад» — знову нотатки', await tj(`return !!document.querySelector('#presenter')`));
+  tab.setSize(820, 1180); await js(`goLive(0, 0)`); await sleep(600);
   check('На телевізор нотатка не йде', !(await output().webContents.executeJavaScript(`document.body.innerText`)).includes('Оголошення про обід'));
   await tj(`document.querySelector('[data-tab="songs"]').click()`); await sleep(500);
   await tab.reload(); await sleep(1800);

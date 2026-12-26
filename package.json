@@ -1,6 +1,6 @@
 {
   "name": "svitylnyk",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "description": "Світильник — вивід пісень і Біблії на екран",
   "main": "app/main.js",
   "author": "Svitylnyk",

@@ -80,9 +80,12 @@ function presenterState() {
   const L = presList(p), i = app.live.index;
   const nx = L[nextShown(L, app.live.end + 1, 1)];
   const k = L.filter(s => !s.skip).indexOf(L[i]);
+  // на екрані місце з Біблії: телефону — повний текст, щоб читати просто з нього, і де це місце в розділі
+  const s = L[i], all = s && s.insId ? L.filter(x => x.insId === s.insId) : [];
+  const place = all.length && s.bref ? { ref: app.live.slide.ref || s.ref || s.label || '', text: app.live.slide.text || '', item: { type: 'bible', ...s.bref }, sel: [all[0].verse - 1, (all[all.length - 1].v2 || all[all.length - 1].verse) - 1] } : null;
   return {
     name: p.name, pos: k >= 0 ? k + 1 : 0, total: L.filter(s => !s.skip).length,
-    note: app.live.slide.note || '', label: app.live.slide.label || '',
+    note: app.live.slide.note || '', label: app.live.slide.label || '', place,
     next: nx ? { l: nx.label || '', th: nx.thumb || '', t: nx.insId ? (nx.text || '').slice(0, 200) : '', n: nx.note || '' } : null
   };
 }
